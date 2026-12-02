@@ -31,19 +31,19 @@
     "report-dir": "coverage"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.2.3",
     "@eslint/js": "^10.0.1",
     "@types/chrome": "^0.0.178",
     "c8": "^12.0.0",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "husky": "^9.1.5",
     "jsdom": "^31.0.1",
-    "lint-staged": "^17.6.1",
+    "lint-staged": "^17.6.3",
     "playwright": "^1.65.1",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.73.0"
+    "typescript-eslint": "^8.74.0"
   },
   "overrides": {
     "glob": "^14.0.6"

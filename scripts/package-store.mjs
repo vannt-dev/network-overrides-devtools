@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 
 const repoRoot = process.cwd();
 const manifestPath = path.join(repoRoot, 'manifest.json');
@@ -77,14 +78,17 @@ async function copyRequiredFiles() {
 }
 
 function createZip(stagingDir, zipPath) {
-  const executable = process.platform === 'win32' ? 'powershell' : 'zip';
+  // Windows PowerShell's Compress-Archive names entries with backslashes (icons\icon-16x16.png),
+  // which the ZIP format does not allow: Linux and ChromeOS then miss the files the manifest
+  // names. The tar that ships with Windows 10 and later writes forward slashes; it is named in
+  // full, as Git for Windows puts a GNU tar first on the PATH that cannot write a ZIP.
+  const executable =
+    process.platform === 'win32'
+      ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+      : 'zip';
   const args =
     process.platform === 'win32'
-      ? [
-          '-NoProfile',
-          '-Command',
-          `Compress-Archive -Path * -DestinationPath '${zipPath.replace(/'/g, "''")}' -Force`,
-        ]
+      ? ['-a', '-c', '-f', zipPath, ...readdirSync(stagingDir)]
       : ['-r', zipPath, '.'];
 
   execFileSync(executable, args, {

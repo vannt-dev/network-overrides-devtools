@@ -130,6 +130,12 @@ test('the page wrapper gets the patterns of enabled event-stream rules, variable
     [
       sseRule({ pattern: 'https://{{host}}/stream', method: 'GET' }),
       sseRule({ pattern: 'off', enabled: false }),
+      sseRule({
+        pattern: '/q',
+        matchQuery: [{ name: 'stream' }],
+        matchHeaders: [{ name: 'x-a' }],
+        graphqlOperation: 'Chat',
+      }),
       { pattern: 'users', body: '{}', mode: 'text' },
     ],
     { host: 'example.com' }
@@ -140,11 +146,12 @@ test('the page wrapper gets the patterns of enabled event-stream rules, variable
   assert.ok(add, 'the wrapper is installed for an event-stream rule');
   const source = add.params.source;
   assert.ok(source.startsWith('((function (rules, streams)'));
-  assert.ok(
-    source.endsWith(
-      `)([], ${JSON.stringify([{ pattern: 'https://example.com/stream', method: 'GET' }])});`
-    )
-  );
+  const targets = [
+    { pattern: 'https://example.com/stream', method: 'GET' },
+    // Query conditions go along; header conditions stay with the background.
+    { pattern: '/q', matchQuery: [{ name: 'stream' }], needsBody: true },
+  ];
+  assert.ok(source.endsWith(`)([], ${JSON.stringify(targets)});`));
 });
 
 test('turning the last event-stream rule off clears the wrapper', async () => {

@@ -1227,7 +1227,7 @@
     "message": "Event stream (Server-Sent Events)"
   },
   "field_sse_help": {
-    "message": "Rule trả về <code>Content-Type: text/event-stream</code> với các event này, mỗi event sau thời gian chờ của nó. Không gọi server. Trong trang, <code>fetch()</code> và <code>EventSource</code> nhận event đúng thời điểm; XMLHttpRequest, worker và request gửi trước khi debugger gắn vào nhận mọi event cùng lúc, phát một lần rồi đóng."
+    "message": "Rule trả về <code>Content-Type: text/event-stream</code> với các event này, mỗi event sau thời gian chờ của nó. Không gọi server. Trong trang, <code>fetch()</code> và <code>EventSource</code> nhận event đúng thời điểm; XMLHttpRequest, worker và request gửi trước khi debugger gắn vào nhận mọi event cùng lúc, phát một lần rồi đóng: hãy tải lại trang sau khi thêm rule event-stream đầu tiên."
   },
   "sse_events_label": {
     "message": "Các event"

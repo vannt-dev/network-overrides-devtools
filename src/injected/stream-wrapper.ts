@@ -1,4 +1,5 @@
 /*! SPDX-License-Identifier: MIT | Copyright (c) 2025 Van Nguyen | github.com/vannt-dev/network-overrides-devtools */
+/// <reference path="../shared.ts" />
 /// <reference path="../utils.ts" />
 /// <reference path="../sse.ts" />
 
@@ -12,6 +13,8 @@ namespace NetworkOverridesInjected {
   export interface StreamTarget {
     pattern: string;
     method?: string;
+    matchQuery?: NetworkOverridesShared.MatchCondition[];
+    needsBody?: boolean; // the rule cannot match a request without a body
   }
 
   const Sse = NetworkOverridesSse;
@@ -45,11 +48,16 @@ namespace NetworkOverridesInjected {
       }
     };
 
-    const watched = (url: string | null, method: string): boolean =>
+    // Only requests an event-stream rule may answer are read here, so a real
+    // stream the rules leave alone keeps its own path (an EventSource read
+    // through fetch is captured as a fetch).
+    const watched = (url: string | null, method: string, hasBody: boolean): boolean =>
       !!url &&
       targets.some(
         target =>
+          (hasBody || !target.needsBody) &&
           NetworkOverridesUtils.matchesMethod(target.method, method) &&
+          NetworkOverridesUtils.matchesQuery(target.matchQuery, url) &&
           NetworkOverridesUtils.matchPattern(target.pattern, url) !== null
       );
 
@@ -150,7 +158,12 @@ namespace NetworkOverridesInjected {
           const isRequest = typeof win.Request === 'function' && input instanceof win.Request;
           const method = init?.method || (isRequest ? input.method : 'GET');
           signal = init?.signal || (isRequest ? input.signal : undefined);
-          watch = watched(absolute(isRequest ? input.url : input), String(method).toUpperCase());
+          const hasBody = init?.body != null || (isRequest && input.body != null);
+          watch = watched(
+            absolute(isRequest ? input.url : input),
+            String(method).toUpperCase(),
+            hasBody
+          );
         } catch {
           // Fail open: a request the wrapper cannot read goes out untouched.
           watch = false;
@@ -331,7 +344,7 @@ namespace NetworkOverridesInjected {
           );
         }
         const target = absolute(url);
-        if (target && watched(target, 'GET')) return new PacedEventSource(target, init);
+        if (target && watched(target, 'GET', false)) return new PacedEventSource(target, init);
         return new Native(url, init);
       } as any;
       Wrapper.prototype = Native.prototype;

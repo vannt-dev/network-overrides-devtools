@@ -233,3 +233,29 @@ test('EventSource for an address no rule watches is the page own one', () => {
   assert.ok(source instanceof window.EventSource);
   assert.throws(() => window.EventSource('https://example.com/api/x'), { name: 'TypeError' });
 });
+
+test('a rule with query conditions or a body condition watches only requests it can answer', async () => {
+  // A fresh answer each time: the paced EventSource reads the one it gets.
+  let answer = null;
+  const { window } = setup(
+    [
+      { pattern: 'https://example.com/api/q', matchQuery: [{ name: 'stream', value: '1' }] },
+      { pattern: 'https://example.com/api/b', needsBody: true },
+    ],
+    () => (answer = streamAnswer({ events: [{ data: 'a' }] }))
+  );
+  // The query condition decides, for EventSource and fetch alike.
+  assert.equal(new window.EventSource('/api/q?stream=0').native, true);
+  const paced = new window.EventSource('/api/q?stream=1');
+  assert.equal(paced.native, undefined);
+  paced.close();
+  let response = await window.fetch('/api/q');
+  assert.equal(response, answer);
+  // An EventSource has no body, so a rule that needs one never answers it.
+  assert.equal(new window.EventSource('/api/b').native, true);
+  response = await window.fetch('/api/b');
+  assert.equal(response, answer);
+  const posted = await window.fetch('/api/b', { method: 'POST', body: '{"stream":true}' });
+  assert.notEqual(posted, answer);
+  assert.equal(await posted.text(), 'data: a\n\n');
+});

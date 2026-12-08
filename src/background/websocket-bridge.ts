@@ -32,6 +32,10 @@ namespace NetworkOverridesBackground {
   export interface StreamTarget {
     pattern: string;
     method?: string;
+    matchQuery?: NetworkOverridesShared.MatchCondition[];
+    // The rule needs a request body (body text or GraphQL operation), which
+    // an EventSource request never has.
+    needsBody?: boolean;
   }
 
   /**
@@ -51,6 +55,10 @@ namespace NetworkOverridesBackground {
           pattern: NetworkOverridesUtils.rulePattern(rule, variables),
         };
         if (rule.method) target.method = rule.method;
+        if (Array.isArray(rule.matchQuery) && rule.matchQuery.length > 0) {
+          target.matchQuery = rule.matchQuery;
+        }
+        if (rule.matchBody || rule.graphqlOperation?.trim()) target.needsBody = true;
         return target;
       });
   }

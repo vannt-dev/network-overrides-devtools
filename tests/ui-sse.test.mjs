@@ -307,3 +307,20 @@ test('rule files keep event streams and refuse broken ones', async () => {
     { pattern: '/api/chat', mode: 'sse', body: '', sse: { events: [{ data: 'a', delayMs: 5 }] } },
   ]);
 });
+
+test('a new rule opened after an event-stream rule starts empty, as a text body', async () => {
+  const harness = await panel({
+    storageState: {
+      [KEY]: [{ pattern: '/api/live', body: '', mode: 'sse', sse: { events: [{ data: 'x' }] } }],
+    },
+  });
+  await openFirstRule(harness);
+  assert.equal(rowValues(harness).length, 1);
+  click(harness, $(harness, '#override-modal .modal-close'));
+  await openNewRule(harness, '/api/other');
+  assert.equal($(harness, '#modal-mode').value, 'text');
+  assert.equal(shown($(harness, '#modal-sse-fields')), false);
+  assert.equal(shown($(harness, '#modal-body')), true);
+  assert.equal(rowValues(harness).length, 0);
+  assert.equal($(harness, '#modal-sse-close').checked, true);
+});

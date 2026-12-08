@@ -93,7 +93,7 @@ Bấm **Mock this** trên một API (hoặc click vào dòng API) để mở mod
   - **Không cache** (No cache): giữ response thật và bỏ các header cache (`Cache-Control`, `Expires`, `ETag`, `Last-Modified`, `Pragma`, `Age`).
 - **URL pattern**: URL pattern để matching. Field này sửa được, kể cả sau **Mock this**: đổi `/api/users/42` thành `/api/users/*` để một rule khớp nhiều URL hơn.
 - **Method**: Dropdown chọn method (`Any`, `GET`, `POST`, `PUT`, `PATCH`, `DELETE`) để giới hạn rule chỉ áp dụng cho một method cụ thể. Mặc định là `Any`, khớp với mọi method. Khi mở modal từ một API đã capture, method sẽ được điền sẵn theo method của request đó.
-- **Mock response / Redirect / Network error / WebSocket / Chèn JS/CSS / CRUD collection**: Chọn loại rule (CRUD collection xem [6.13](#613-crud-collection-rest-api-giả)).
+- **Mock response / Redirect / Network error / WebSocket / Chèn JS/CSS / CRUD collection**: Chọn loại rule (CRUD collection xem [6.13](#613-crud-collection-rest-api-giả); luồng Server-Sent Events xem [6.14](#614-event-stream-server-sent-events)).
 - **Status code** (mock response): để trống thì giữ status thật. Được điền sẵn từ request đã capture nếu status đó mang được body (không phải 204, 304 hay 3xx khác).
 - **Response body**: Nội dung response ghi đè (với mock response).
 - **Redirect URL**: URL chuyển hướng (với Redirect).
@@ -394,6 +394,16 @@ Sau đó rule trả lời:
 - **Dữ liệu hiện tại** (trong editor, sau khi đã lưu rule) cho thấy danh sách đúng như trang đang thấy. Sửa rồi bấm **Lưu dữ liệu**, bấm **Làm mới** sau khi trang đã đổi nó, hoặc **Về lại seed** để bắt đầu lại.
 - Placeholder `{{...}}` và biến trong seed được điền một lần, lúc tạo danh sách từ seed, nên `{{$uuid}}` cho mỗi mục một giá trị cố định. Seed có placeholder nằm ngoài chuỗi chỉ được kiểm tra sau khi điền.
 - **Delay**, **Response headers**, **Method** và các điều kiện trong **Advanced** dùng như với mock response. Một collection giới hạn khoảng 1 MB JSON; thay đổi làm nó lớn hơn sẽ nhận `413`.
+
+### 6.14. Event stream (Server-Sent Events)
+
+Chọn **Event stream** trong **Advanced → Body type**, hoặc bấm preset **Event stream**, để trả về `Content-Type: text/event-stream` với một danh sách event: thử giao diện chat với luồng token kiểu LLM, hoặc dashboard với dữ liệu cập nhật liên tục, mà không cần backend. Không gọi server.
+
+- Mỗi event có **Chờ (ms)** trước khi gửi (0–120000), tên **Event** tùy chọn (để trống là `message`), **Data** (mỗi dòng thành một dòng `data:`; dùng được placeholder `{{...}}` và biến), **ID** tùy chọn (trang đọc là `lastEventId`) và **Retry** tùy chọn tính bằng ms. **Thêm event**, các mũi tên và **×** để thêm, đổi chỗ và xóa event.
+- **Phát danh sách** N lần (1–100), hoặc **Lặp đến khi trang đóng luồng**. **Đóng luồng sau event cuối** bật sẵn; tắt đi thì luồng mở và đứng yên.
+- **Nhập text/event-stream**: dán văn bản thô (hiểu comment, CRLF và data nhiều dòng) rồi bấm **Thay các event bằng văn bản này**, hoặc bấm **Nhập từ luồng đã bắt** để dùng body của request đã bắt gần nhất khớp pattern. Các event nhập vào cách nhau theo **Thời gian chờ giữa các event nhập vào**. Body chỉ được bắt cho các loại tích ở **Capture Body** (mặc định Fetch và XHR); với luồng `EventSource` hãy dán văn bản.
+- `fetch()` đọc dần và `EventSource` trong trang nhận mỗi event đúng thời điểm. Một `EventSource` có luồng kết thúc sẽ báo `error` rồi kết nối lại sau thời gian retry (mặc định 3 giây), nên luồng phát lại trừ khi trang gọi `close()`, giống server thật.
+- `XMLHttpRequest`, Web Worker, iframe khác origin và request gửi trước khi bật chặn nhận mọi event cùng lúc, phát một lần rồi đóng. Tải lại trang sau rule event-stream đầu tiên nếu trang đã mở sẵn.
 
 ---
 

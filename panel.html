@@ -178,6 +178,15 @@
             >
               <span data-i18n="preset_no_cache">No cache</span>
             </button>
+            <button
+              type="button"
+              class="preset-btn"
+              data-preset="event-stream"
+              title="Answer with a stream of Server-Sent Events, like an LLM token stream"
+              data-i18n-title="preset_event_stream_title"
+            >
+              <span data-i18n="preset_event_stream">Event stream</span>
+            </button>
           </div>
           <div class="modal-field">
             <label for="modal-pattern"><span data-i18n="field_pattern">URL pattern</span></label>
@@ -401,6 +410,70 @@
                 class="modal-preview-container"
                 style="display: none"
               ></div>
+            </div>
+            <div id="modal-sse-fields" class="modal-sse" style="display: none">
+              <p id="modal-sse-help" class="modal-script-help" data-i18n-html="field_sse_help">
+                The rule answers with <code>Content-Type: text/event-stream</code> and these events,
+                each after its wait. The server is never called. In the page,
+                <code>fetch()</code> and <code>EventSource</code> get the events at their times;
+                XMLHttpRequest, workers and requests made before the debugger attached get every
+                event at once, played once and then closed.
+              </p>
+              <div
+                id="modal-sse-events"
+                class="sse-events"
+                role="list"
+                aria-label="Events"
+                data-i18n-aria-label="sse_events_label"
+              ></div>
+              <div class="modal-body-footer">
+                <button id="modal-sse-add" type="button" class="modal-action-btn">
+                  <span data-i18n="sse_add_event">Add event</span>
+                </button>
+              </div>
+              <div class="sse-play">
+                <label class="sse-field sse-repeat-field">
+                  <span data-i18n="sse_repeat">Play the list</span>
+                  <input id="modal-sse-repeat" type="number" min="1" max="100" value="1" />
+                  <span data-i18n="sse_repeat_times">time(s)</span>
+                </label>
+                <label class="type-radio">
+                  <input id="modal-sse-loop" type="checkbox" />
+                  <span data-i18n="sse_loop">Loop until the page closes the stream</span>
+                </label>
+                <label class="type-radio">
+                  <input id="modal-sse-close" type="checkbox" checked />
+                  <span data-i18n="sse_close">Close the stream after the last event</span>
+                </label>
+              </div>
+              <details id="modal-sse-import" class="modal-sse-import">
+                <summary data-i18n="sse_import_summary">Import text/event-stream</summary>
+                <textarea
+                  id="modal-sse-raw"
+                  rows="5"
+                  placeholder="event: token&#10;data: Hello&#10;&#10;data: [DONE]&#10;&#10;"
+                  aria-label="Raw text/event-stream text"
+                  data-i18n-aria-label="sse_raw_label"
+                ></textarea>
+                <label class="sse-field">
+                  <span data-i18n="sse_import_gap">Wait between imported events (ms)</span>
+                  <input id="modal-sse-import-gap" type="number" min="0" max="120000" value="100" />
+                </label>
+                <div class="modal-body-footer">
+                  <button id="modal-sse-raw-import" type="button" class="modal-action-btn">
+                    <span data-i18n="sse_import_text">Replace the events with this text</span>
+                  </button>
+                  <button
+                    id="modal-sse-captured"
+                    type="button"
+                    class="modal-action-btn"
+                    title="Use the body of the latest captured request this pattern matches"
+                    data-i18n-title="sse_import_captured_title"
+                  >
+                    <span data-i18n="sse_import_captured">Import from captured stream</span>
+                  </button>
+                </div>
+              </details>
             </div>
           </div>
           <div id="modal-collection-fields" style="display: none">
@@ -752,6 +825,9 @@
                   <option value="patch" data-i18n="mode_patch">Patch the real JSON response</option>
                   <option value="passthrough" data-i18n="mode_passthrough">
                     Keep the real response (headers only)
+                  </option>
+                  <option value="sse" data-i18n="mode_sse">
+                    Event stream (Server-Sent Events)
                   </option>
                 </select>
                 <p id="modal-mode-hint" class="modal-field-hint" data-i18n-html="field_mode_hint">

@@ -3,6 +3,7 @@
 /// <reference path="../shared.ts" />
 /// <reference path="../utils.ts" />
 /// <reference path="../rule-values.ts" />
+/// <reference path="../sse.ts" />
 /// <reference path="../tab-state.ts" />
 /// <reference path="./response-script.ts" />
 /// <reference path="./collection-store.ts" />
@@ -22,10 +23,11 @@ namespace NetworkOverridesBackground {
 
   /**
    * A rule that answers at the request stage, so the server is never called.
-   * A collection rule always does: its list is the server.
+   * A collection rule always does: its list is the server. So does an
+   * event-stream rule: its events are the server.
    */
   function answersAtRequest(rule: OverrideRule): boolean {
-    if (rule.mode === 'collection') return true;
+    if (rule.mode === 'collection' || rule.mode === 'sse') return true;
     return (
       !!rule.respondAtRequest && !needsRealResponse(rule) && !rule.failReason && !rule.redirectUrl
     );
@@ -346,6 +348,7 @@ namespace NetworkOverridesBackground {
         'x-network-overrides',
         'x-network-overrides-pattern',
         'x-network-overrides-response',
+        NetworkOverridesSse.SCHEDULE_HEADER,
       ]);
       // Headers the rule removes go first, so the rule can still set its own value.
       const headers = Values.withoutHeaders(
@@ -363,7 +366,8 @@ namespace NetworkOverridesBackground {
           if (
             trimmedLowerName === 'x-network-overrides' ||
             trimmedLowerName === 'x-network-overrides-pattern' ||
-            trimmedLowerName === 'x-network-overrides-response'
+            trimmedLowerName === 'x-network-overrides-response' ||
+            trimmedLowerName === NetworkOverridesSse.SCHEDULE_HEADER
           ) {
             continue;
           }
@@ -397,6 +401,22 @@ namespace NetworkOverridesBackground {
           headers.push({ name: 'Access-Control-Allow-Credentials', value: 'true' });
         }
       }
+      if (ov.mode === 'sse') {
+        if (!hasHeader('content-type')) {
+          headers.push({ name: 'Content-Type', value: NetworkOverridesSse.CONTENT_TYPE });
+        }
+        if (!hasHeader('cache-control')) headers.push({ name: 'Cache-Control', value: 'no-cache' });
+        // The page wrapper spaces the events out by this header, so a
+        // cross-origin page must be allowed to read it.
+        const expose = headers.find(h => h.name.toLowerCase() === 'access-control-expose-headers');
+        if (expose) expose.value = `${expose.value}, ${NetworkOverridesSse.SCHEDULE_HEADER}`;
+        else {
+          headers.push({
+            name: 'Access-Control-Expose-Headers',
+            value: NetworkOverridesSse.SCHEDULE_HEADER,
+          });
+        }
+      }
       if (!headers.find(h => h.name.toLowerCase() === 'content-type')) {
         // A replaced script, stylesheet or image needs its own type, or the
         // browser refuses it; anything else keeps the JSON default.
@@ -412,6 +432,12 @@ namespace NetworkOverridesBackground {
       // Which answer a rule with several responses gave: 1 is the rule's own.
       if (Values.hasResponseVariants(ov)) {
         headers.push({ name: 'x-network-overrides-response', value: String(choice + 1) });
+      }
+      if (ov.mode === 'sse') {
+        headers.push({
+          name: NetworkOverridesSse.SCHEDULE_HEADER,
+          value: NetworkOverridesSse.scheduleHeader(ov.sse || { events: [] }),
+        });
       }
 
       // A file loaded from disk replaces the server's file, whatever the
@@ -527,6 +553,15 @@ namespace NetworkOverridesBackground {
           { name: 'Access-Control-Expose-Headers', value: 'X-Total-Count' },
         ],
       });
+      return;
+    }
+    // An event-stream rule answers with its events, all of them at once:
+    // the page wrapper spaces them out where it can (see stream-wrapper.ts).
+    if (ov.mode === 'sse') {
+      const body = NetworkOverridesSse.responseBody(ov.sse || { events: [] }, text =>
+        Values.fillBodyText(text, variables, templates, captures, url)
+      );
+      fulfill(NetworkOverridesStringToBase64Local(body));
       return;
     }
     // A script rule works the response out in the page, so it is answered
@@ -949,9 +984,10 @@ namespace NetworkOverridesBackground {
         proceed();
         return;
       }
-      // A collection rule answers at the request stage only; a request that
-      // reached the server (the rule came after it left) is not answered twice.
-      if (match.override.mode === 'collection') {
+      // A collection or event-stream rule answers at the request stage only; a
+      // request that reached the server (the rule came after it left) is not
+      // answered twice.
+      if (match.override.mode === 'collection' || match.override.mode === 'sse') {
         proceed();
         return;
       }

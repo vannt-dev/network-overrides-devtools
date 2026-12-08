@@ -7,6 +7,7 @@
 /// <reference path="./static-rule.ts" />
 /// <reference path="./response-variants.ts" />
 /// <reference path="./collection-rule.ts" />
+/// <reference path="./sse-rule.ts" />
 
 namespace NetworkOverridesUi {
   export interface ModalControllerOptions {
@@ -49,7 +50,7 @@ namespace NetworkOverridesUi {
     elements.modalBody.focus();
   }
 
-  function showModalFeedback(
+  export function showModalFeedback(
     elements: Elements,
     message: string,
     kind: 'error' | 'info',
@@ -203,6 +204,7 @@ namespace NetworkOverridesUi {
       let mode: OverrideMode = 'text';
       let redirectUrl: string | undefined;
       let patch: NetworkOverridesShared.PatchOperation[] | undefined;
+      let sse: NetworkOverridesShared.SseStream | undefined;
       if (overrideType === 'body') {
         body = elements.modalBody.value;
         mode = elements.modalMode.value as OverrideMode;
@@ -216,6 +218,15 @@ namespace NetworkOverridesUi {
           body = '';
         } else if (mode === 'passthrough') {
           // The real body is kept: nothing typed in the body box is saved.
+          body = '';
+        } else if (mode === 'sse') {
+          // The events are the body; the body box is not saved.
+          const read = readSseStream(elements);
+          if ('error' in read) {
+            showModalFeedback(elements, read.error, 'error', read.field);
+            return;
+          }
+          sse = read.stream;
           body = '';
         }
       } else if (overrideType === 'collection') {
@@ -303,8 +314,11 @@ namespace NetworkOverridesUi {
         return;
       }
 
+      // An event stream always answers without the server: no request to
+      // change, and no server headers to remove.
+      const noServer = overrideType === 'collection' || mode === 'sse';
       let removeResponseHeaders: string[] = [];
-      if (overrideType === 'body' && elements.modalRemoveHeaders) {
+      if (overrideType === 'body' && !noServer && elements.modalRemoveHeaders) {
         const removed = NetworkOverridesUtils.parseHeaderNames(elements.modalRemoveHeaders.value);
         if ('error' in removed) {
           showModalFeedback(
@@ -330,7 +344,7 @@ namespace NetworkOverridesUi {
       const responseHeaders = parseHeadersText(elements.modalHeaders.value);
       // A collection rule never calls the server, so it changes no request.
       const requestHeaders =
-        elements.modalRequestHeaders && !isCollection
+        elements.modalRequestHeaders && !noServer
           ? parseHeadersText(elements.modalRequestHeaders.value)
           : undefined;
       const rule: OverrideRule = { pattern, body, mode };
@@ -339,6 +353,7 @@ namespace NetworkOverridesUi {
         rule.fileName = fileName;
       }
       if (patch) rule.patch = patch;
+      if (sse) rule.sse = sse;
       if (redirectUrl) rule.redirectUrl = redirectUrl;
       if (method && method !== 'ANY') rule.method = method;
       if (elements.modalGraphqlOp?.value.trim()) {
@@ -353,7 +368,7 @@ namespace NetworkOverridesUi {
       );
       if (matchHeaders.length > 0) rule.matchHeaders = matchHeaders;
       if (elements.modalMatchBody?.value) rule.matchBody = elements.modalMatchBody.value;
-      if (elements.modalRequestBody?.value.trim() && !isCollection) {
+      if (elements.modalRequestBody?.value.trim() && !noServer) {
         rule.requestBody = elements.modalRequestBody.value;
       }
       if (isCollection) Object.assign(rule, readCollectionSettings(elements));
@@ -367,7 +382,12 @@ namespace NetworkOverridesUi {
       }
       // A patch or pass-through rule needs the real response, so it never
       // answers without the server.
-      if (overrideType === 'body' && !realResponse && elements.modalRespondAtRequest?.checked) {
+      if (
+        overrideType === 'body' &&
+        !realResponse &&
+        !noServer &&
+        elements.modalRespondAtRequest?.checked
+      ) {
         rule.respondAtRequest = true;
       }
       if (removeResponseHeaders.length > 0) rule.removeResponseHeaders = removeResponseHeaders;

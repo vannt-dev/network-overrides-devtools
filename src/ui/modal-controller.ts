@@ -23,6 +23,32 @@ namespace NetworkOverridesUi {
     });
   }
 
+  /**
+   * Fills the script editor with the template picked in the picker. A script
+   * already typed is replaced only once the user agrees; the picker goes back
+   * to its prompt either way, so the same template can be picked again.
+   */
+  async function useScriptTemplate(elements: Elements): Promise<void> {
+    const select = elements.modalScriptTemplate;
+    if (!select) return;
+    const template = NetworkOverridesScriptTemplates.findScriptTemplate(select.value);
+    const label = select.selectedOptions[0]?.textContent?.trim() || select.value;
+    select.value = '';
+    if (!template) return;
+    const current = elements.modalBody.value.trim();
+    if (current && current !== template.code.trim()) {
+      const replace = await showConfirmDialog(
+        t('script_template_replace_title'),
+        t('script_template_replace_message', label),
+        t('script_template_replace_confirm')
+      );
+      if (replace !== true) return;
+    }
+    elements.modalBody.value = template.code;
+    elements.modalBody.dispatchEvent(new Event('input', { bubbles: true }));
+    elements.modalBody.focus();
+  }
+
   function showModalFeedback(
     elements: Elements,
     message: string,
@@ -83,6 +109,9 @@ namespace NetworkOverridesUi {
     elements.modalMode?.addEventListener('change', () => {
       updateScriptHelp(elements);
       updateImagePreview(elements, elements.modalBody.value);
+    });
+    elements.modalScriptTemplate?.addEventListener('change', () => {
+      void useScriptTemplate(elements);
     });
     elements.modalBody?.addEventListener('input', () => {
       updateBodyFormatAction(elements);

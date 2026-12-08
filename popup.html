@@ -292,6 +292,46 @@
                 <code>headers</code>, <code>query</code>, <code>params</code>, <code>body</code> and
                 the original <code>response</code>.
               </p>
+              <div id="modal-script-templates" class="modal-script-templates" style="display: none">
+                <label for="modal-script-template"
+                  ><span data-i18n="field_script_template">Start from a template</span></label
+                >
+                <select id="modal-script-template">
+                  <option value="" data-i18n="script_template_none">
+                    Pick one to fill the editor…
+                  </option>
+                  <option value="add-header" data-i18n="script_template_add_header">
+                    Add or change a response header
+                  </option>
+                  <option value="change-json-field" data-i18n="script_template_change_json_field">
+                    Change a JSON field
+                  </option>
+                  <option value="delay" data-i18n="script_template_delay">
+                    Delay the response
+                  </option>
+                  <option value="error-status" data-i18n="script_template_error_status">
+                    Return an error status
+                  </option>
+                  <option value="empty-list" data-i18n="script_template_empty_list">
+                    Empty every list
+                  </option>
+                  <option value="other-url" data-i18n="script_template_other_url">
+                    Answer with another URL's response
+                  </option>
+                  <option value="randomise" data-i18n="script_template_randomise">
+                    Randomise a value
+                  </option>
+                  <option value="flaky" data-i18n="script_template_flaky">
+                    Fail now and then (503)
+                  </option>
+                  <option value="by-method" data-i18n="script_template_by_method">
+                    Answer by request method
+                  </option>
+                  <option value="from-request" data-i18n="script_template_from_request">
+                    Build the answer from the request
+                  </option>
+                </select>
+              </div>
               <p
                 id="modal-patch-help"
                 class="modal-script-help"

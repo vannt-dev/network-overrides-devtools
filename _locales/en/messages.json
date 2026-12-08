@@ -275,6 +275,51 @@
   "field_script_help": {
     "message": "The body of an async function that receives <code>request</code> and returns the response: a string, or <code>{ status, headers, body }</code>. It runs in the page. <code>request</code> has <code>url</code>, <code>method</code>, <code>headers</code>, <code>query</code>, <code>params</code>, <code>body</code> and the original <code>response</code>."
   },
+  "field_script_template": {
+    "message": "Start from a template"
+  },
+  "script_template_none": {
+    "message": "Pick one to fill the editor…"
+  },
+  "script_template_add_header": {
+    "message": "Add or change a response header"
+  },
+  "script_template_change_json_field": {
+    "message": "Change a JSON field"
+  },
+  "script_template_delay": {
+    "message": "Delay the response"
+  },
+  "script_template_error_status": {
+    "message": "Return an error status"
+  },
+  "script_template_empty_list": {
+    "message": "Empty every list"
+  },
+  "script_template_other_url": {
+    "message": "Answer with another URL's response"
+  },
+  "script_template_randomise": {
+    "message": "Randomise a value"
+  },
+  "script_template_flaky": {
+    "message": "Fail now and then (503)"
+  },
+  "script_template_by_method": {
+    "message": "Answer by request method"
+  },
+  "script_template_from_request": {
+    "message": "Build the answer from the request"
+  },
+  "script_template_replace_title": {
+    "message": "Replace the script?"
+  },
+  "script_template_replace_message": {
+    "message": "The editor already has a script. The template \"$1\" replaces it."
+  },
+  "script_template_replace_confirm": {
+    "message": "Replace"
+  },
   "field_status": {
     "message": "Status code"
   },

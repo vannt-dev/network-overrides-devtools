@@ -484,6 +484,23 @@
   opacity: 0.8;
 }
 
+/* The script template picker: a compact row above the script editor. */
+.modal-script-templates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.modal-script-templates span {
+  margin: 0;
+  font-size: 0.85rem;
+}
+#modal-script-template {
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+}
+
 .modal-script-help code {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 11px;

@@ -325,6 +325,7 @@ return { status: 200, body: { ...data, items: data.items.slice(0, 3) } };
 - Return a string for the body, `{ status, headers, body }` (any of them; `body` is sent as JSON when it is not a string), or any other value to send it as JSON. A status or header the script returns wins over the rule's own; the delay still applies. Templates such as `{{now}}` are not processed in a script.
 - The script runs in the inspected page, so it can use `fetch`, `localStorage` and the page's own globals. It has 5 seconds. A script that throws, returns nothing, returns a status outside 100–599 or runs out of time is answered with status `500`, the error as its text and the header `x-network-overrides-error: script`.
 - Rules imported from a file may contain scripts, which run in the pages they match: import only files you trust.
+- **Start from a template** above the editor fills it with a ready-made, commented script: add or change a response header, change a JSON field, delay the response, return an error status, empty every list, answer with another URL's response, randomise a value, fail now and then (503), answer by request method, and build the answer from the request. If the editor already holds a script, you are asked before it is replaced.
 
 ### 6.9. Replace a static file
 

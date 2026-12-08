@@ -118,6 +118,9 @@ namespace NetworkOverridesUi {
     }
     const help = elements.modal?.querySelector('#modal-script-help') as HTMLElement | null;
     if (help) help.style.display = isScript ? '' : 'none';
+    if (elements.modalScriptTemplates) {
+      elements.modalScriptTemplates.style.display = isScript ? '' : 'none';
+    }
     const patchHelp = elements.modal?.querySelector('#modal-patch-help') as HTMLElement | null;
     if (patchHelp) patchHelp.style.display = isPatch ? '' : 'none';
     if (elements.modalCollectionHelp) {

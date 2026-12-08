@@ -275,6 +275,51 @@
   "field_script_help": {
     "message": "Thân của một hàm async nhận <code>request</code> và trả về response: một chuỗi, hoặc <code>{ status, headers, body }</code>. Hàm chạy trong trang. <code>request</code> có <code>url</code>, <code>method</code>, <code>headers</code>, <code>query</code>, <code>params</code>, <code>body</code> và <code>response</code> gốc."
   },
+  "field_script_template": {
+    "message": "Bắt đầu từ mẫu"
+  },
+  "script_template_none": {
+    "message": "Chọn một mẫu để điền vào ô soạn…"
+  },
+  "script_template_add_header": {
+    "message": "Thêm hoặc đổi một header của response"
+  },
+  "script_template_change_json_field": {
+    "message": "Đổi một trường JSON"
+  },
+  "script_template_delay": {
+    "message": "Trả response chậm lại"
+  },
+  "script_template_error_status": {
+    "message": "Trả về status lỗi"
+  },
+  "script_template_empty_list": {
+    "message": "Làm rỗng mọi danh sách"
+  },
+  "script_template_other_url": {
+    "message": "Trả response của một URL khác"
+  },
+  "script_template_randomise": {
+    "message": "Tạo giá trị ngẫu nhiên"
+  },
+  "script_template_flaky": {
+    "message": "Thỉnh thoảng lỗi (503)"
+  },
+  "script_template_by_method": {
+    "message": "Trả lời theo method của request"
+  },
+  "script_template_from_request": {
+    "message": "Dựng câu trả lời từ request"
+  },
+  "script_template_replace_title": {
+    "message": "Thay script hiện có?"
+  },
+  "script_template_replace_message": {
+    "message": "Ô soạn đã có script. Mẫu \"$1\" sẽ thay thế nó."
+  },
+  "script_template_replace_confirm": {
+    "message": "Thay thế"
+  },
   "field_status": {
     "message": "Status code"
   },

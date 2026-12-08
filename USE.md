@@ -325,6 +325,7 @@ return { status: 200, body: { ...data, items: data.items.slice(0, 3) } };
 - Trả về một chuỗi để làm body, `{ status, headers, body }` (có thể thiếu field; `body` không phải chuỗi thì được gửi dạng JSON), hoặc giá trị khác để gửi dạng JSON. Status hay header script trả về được ưu tiên hơn của rule; delay vẫn áp dụng. Template như `{{now}}` không được xử lý trong script.
 - Script chạy trong trang đang inspect, nên dùng được `fetch`, `localStorage` và biến toàn cục của trang. Script có 5 giây. Script ném lỗi, không trả về gì, trả status ngoài 100–599 hoặc hết giờ thì request nhận status `500`, nội dung là lỗi, kèm header `x-network-overrides-error: script`.
 - Rule import từ file có thể chứa script, và script đó chạy trong các trang mà rule khớp: chỉ import file bạn tin tưởng.
+- **Bắt đầu từ mẫu** (Start from a template) phía trên ô soạn điền sẵn một script mẫu có chú thích: thêm hoặc đổi header của response, đổi một trường JSON, trả response chậm lại, trả status lỗi, làm rỗng mọi danh sách, trả response của một URL khác, tạo giá trị ngẫu nhiên, thỉnh thoảng lỗi (503), trả lời theo method của request, và dựng câu trả lời từ request. Nếu ô soạn đã có script, extension hỏi trước khi thay.
 
 ### 6.9. Thay một file tĩnh (Dùng file trên máy)
 

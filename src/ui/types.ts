@@ -78,6 +78,8 @@ namespace NetworkOverridesUi {
     modalRequestBody?: HTMLTextAreaElement;
     modalRequestBodyField?: HTMLElement;
     modalProcessTemplates?: HTMLInputElement;
+    modalScriptTemplates?: HTMLElement;
+    modalScriptTemplate?: HTMLSelectElement;
     modalRespondAtRequest?: HTMLInputElement;
     modalGlobalRule?: HTMLInputElement;
     modalGraphqlOp?: HTMLInputElement;

@@ -12,8 +12,9 @@ after(() => {
 const click = (harness, element) =>
   element.dispatchEvent(new harness.window.MouseEvent('click', { bubbles: true }));
 
-async function openEditor() {
+async function openEditor(options = {}) {
   const harness = createUiHarness({
+    ...options,
     apis: [{ url: `${TEST_DOMAIN}/api/users`, type: 'fetch', method: 'GET' }],
     tabUrl: `${TEST_DOMAIN}/`,
   });
@@ -100,4 +101,73 @@ test('Imported rules may be script rules', async () => {
   await flushUi(harness.window);
 
   assert.deepEqual(harness.localState.overrides, [rule]);
+});
+
+function pickTemplate(harness, id) {
+  const select = harness.document.getElementById('modal-script-template');
+  select.value = id;
+  select.dispatchEvent(new harness.window.Event('change', { bubbles: true }));
+}
+
+const templateCode = (harness, id) =>
+  harness.window.NetworkOverridesScriptTemplates.findScriptTemplate(id).code;
+
+test('The template picker shows in script mode and fills an empty editor', async () => {
+  const harness = await openEditor({ page: 'panel.html' }); // the picker as the panel ships it
+  const picker = harness.document.getElementById('modal-script-templates');
+  const select = harness.document.getElementById('modal-script-template');
+  const body = harness.document.getElementById('modal-body');
+
+  assert.equal(picker.style.display, 'none');
+  chooseMode(harness, 'script');
+  assert.equal(picker.style.display, '');
+  assert.equal(select.options[1].textContent, 'Add or change a response header');
+
+  body.value = '   ';
+  pickTemplate(harness, 'error-status');
+  await flushUi(harness.window);
+  assert.equal(
+    harness.document.querySelector('.ui-dialog'),
+    null,
+    'nothing to replace, no question'
+  );
+  assert.equal(body.value, templateCode(harness, 'error-status'));
+  assert.equal(select.value, '', 'the picker is ready for the next pick');
+
+  chooseMode(harness, 'patch');
+  assert.equal(picker.style.display, 'none');
+});
+
+test('Picking a template over a script asks first, and keeps the script when cancelled', async () => {
+  const harness = await openEditor({ page: 'panel.html' }); // the picker as the panel ships it
+  const body = harness.document.getElementById('modal-body');
+  chooseMode(harness, 'script');
+  body.value = 'return "mine";';
+
+  pickTemplate(harness, 'delay');
+  await flushUi(harness.window);
+  assert.match(
+    harness.document.querySelector('.ui-dialog__message').textContent,
+    /"Delay the response"/
+  );
+  click(harness, harness.document.querySelector('.ui-dialog__actions .ui-btn--secondary'));
+  await flushUi(harness.window);
+  assert.equal(harness.document.querySelector('.ui-dialog'), null);
+  assert.equal(body.value, 'return "mine";');
+  assert.equal(harness.document.getElementById('modal-script-template').value, '');
+
+  pickTemplate(harness, 'delay');
+  await flushUi(harness.window);
+  click(harness, harness.document.querySelector('[data-dialog-action="primary"]'));
+  await flushUi(harness.window);
+  assert.equal(body.value, templateCode(harness, 'delay'));
+
+  // The filled template is saved like any script.
+  click(harness, harness.document.getElementById('save-override'));
+  await flushUi(harness.window);
+  const saved = harness.storageSets.findLast(set => `overrides_${TEST_DOMAIN}` in set)[
+    `overrides_${TEST_DOMAIN}`
+  ][0];
+  assert.equal(saved.mode, 'script');
+  assert.equal(saved.body, templateCode(harness, 'delay'));
 });

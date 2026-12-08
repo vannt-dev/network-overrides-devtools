@@ -488,6 +488,12 @@ return { status: 200, body: { ...data, items: data.items.slice(0, 3) } };</pre>
           Rule nhập vào có thể chứa script, và script chạy trong các trang mà rule khớp: chỉ nhập
           file bạn tin cậy.
         </li>
+        <li>
+          <strong>Bắt đầu từ mẫu</strong> phía trên ô soạn điền sẵn một script mẫu có chú thích:
+          thêm hoặc đổi header, đổi một trường JSON, trả chậm, status lỗi, làm rỗng danh sách,
+          response của URL khác, giá trị ngẫu nhiên, thỉnh thoảng lỗi, trả lời theo method hoặc dựng
+          câu trả lời từ request. Script đã có chỉ bị thay khi bạn đồng ý.
+        </li>
       </ul>
 
       <h3 id="static-files">6.8. Thay một file tĩnh</h3>

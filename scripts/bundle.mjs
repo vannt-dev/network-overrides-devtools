@@ -28,6 +28,7 @@ const uiFiles = [
   'rule-values.js',
   'collection.js',
   'shared.js',
+  'script-templates.js',
   'ui/i18n.js',
   'ui/types.js',
   'ui/view-utils.js',

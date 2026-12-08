@@ -26,7 +26,7 @@ const REAL_BODY = JSON.stringify({
  */
 async function runTemplate(
   id,
-  { method = 'GET', url = `${TEST_API_URL}?id=7`, globals = {} } = {}
+  { method = 'GET', url = `${TEST_API_URL}?id=7`, globals = {}, fails = false } = {}
 ) {
   const template = findScriptTemplate(id);
   assert.ok(template, `template ${id} exists`);
@@ -67,7 +67,11 @@ async function runTemplate(
   const header = name =>
     command.params.responseHeaders.find(item => item.name.toLowerCase() === name.toLowerCase())
       ?.value;
-  assert.equal(header('x-network-overrides-error'), undefined, `template ${id} does not fail`);
+  assert.equal(
+    header('x-network-overrides-error'),
+    fails ? 'script' : undefined,
+    `template ${id} ${fails ? 'fails' : 'does not fail'}`
+  );
   const text = Buffer.from(command.params.body, 'base64').toString('utf8');
   return { status: command.params.responseCode, header, text, json: () => JSON.parse(text) };
 }
@@ -139,6 +143,18 @@ const EXPECTATIONS = {
     assert.equal(res.status, 201);
     assert.equal(res.text, 'from v2');
     assert.equal(res.header('content-type'), 'text/plain');
+
+    // A URL with no /v1/ (such as the /v2/ request itself, when the rule also
+    // matches it) stops with an error instead of fetching itself again.
+    calls.length = 0;
+    const stopped = await runTemplate('other-url', {
+      url: `${TEST_DOMAIN}/api/v2/users`,
+      globals: { fetch: async url => calls.push(url) },
+      fails: true,
+    });
+    assert.deepEqual(calls, []);
+    assert.equal(stopped.status, 500);
+    assert.match(stopped.text, /No \/v1\/ in .*\/api\/v2\/users/);
   },
   randomise: async () => {
     const res = await runTemplate('randomise', { globals: { Math: mathWith(0.425, 0.5) } });

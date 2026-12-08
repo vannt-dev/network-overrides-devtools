@@ -73,9 +73,10 @@ namespace NetworkOverridesScriptTemplates {
       id: 'other-url',
       code: lines(
         '// Answer with the response of another URL: here /v1/ becomes /v2/.',
-        "// The page's fetch makes the call. The new URL must not match this rule,",
-        '// or the rule would call itself until the 5-second limit.',
+        "// The page's fetch makes the call. Keep the pattern to /v1/: a URL with no /v1/",
+        '// (such as the /v2/ call itself) stops at the check, so the rule never loops.',
         "const url = request.url.replace('/v1/', '/v2/');",
+        "if (url === request.url) throw new Error('No /v1/ in ' + request.url);",
         "const hasBody = !['GET', 'HEAD'].includes(request.method);",
         'const response = await fetch(url, {',
         '  method: request.method,',

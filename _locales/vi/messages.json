@@ -1216,5 +1216,125 @@
   },
   "detail_collection": {
     "message": "Trả lời từ collection ngay trong trình duyệt; không gọi server"
+  },
+  "preset_event_stream": {
+    "message": "Event stream"
+  },
+  "preset_event_stream_title": {
+    "message": "Trả về một luồng Server-Sent Events, như luồng token của LLM"
+  },
+  "mode_sse": {
+    "message": "Event stream (Server-Sent Events)"
+  },
+  "field_sse_help": {
+    "message": "Rule trả về <code>Content-Type: text/event-stream</code> với các event này, mỗi event sau thời gian chờ của nó. Không gọi server. Trong trang, <code>fetch()</code> và <code>EventSource</code> nhận event đúng thời điểm; XMLHttpRequest, worker và request gửi trước khi debugger gắn vào nhận mọi event cùng lúc, phát một lần rồi đóng: hãy tải lại trang sau khi thêm rule event-stream đầu tiên."
+  },
+  "sse_events_label": {
+    "message": "Các event"
+  },
+  "sse_add_event": {
+    "message": "Thêm event"
+  },
+  "sse_repeat": {
+    "message": "Phát danh sách"
+  },
+  "sse_repeat_times": {
+    "message": "lần"
+  },
+  "sse_loop": {
+    "message": "Lặp đến khi trang đóng luồng"
+  },
+  "sse_close": {
+    "message": "Đóng luồng sau event cuối"
+  },
+  "sse_import_summary": {
+    "message": "Nhập text/event-stream"
+  },
+  "sse_raw_label": {
+    "message": "Văn bản text/event-stream thô"
+  },
+  "sse_import_gap": {
+    "message": "Thời gian chờ giữa các event nhập vào (ms)"
+  },
+  "sse_import_text": {
+    "message": "Thay các event bằng văn bản này"
+  },
+  "sse_import_captured": {
+    "message": "Nhập từ luồng đã bắt"
+  },
+  "sse_import_captured_title": {
+    "message": "Dùng body của request đã bắt gần nhất khớp pattern này"
+  },
+  "sse_event_number": {
+    "message": "#$1"
+  },
+  "sse_event_delay": {
+    "message": "Chờ (ms)"
+  },
+  "sse_event_name": {
+    "message": "Event"
+  },
+  "sse_event_id": {
+    "message": "ID"
+  },
+  "sse_event_retry": {
+    "message": "Retry (ms)"
+  },
+  "sse_event_up": {
+    "message": "Lên trên"
+  },
+  "sse_event_down": {
+    "message": "Xuống dưới"
+  },
+  "sse_event_remove": {
+    "message": "Xóa event"
+  },
+  "sse_event_data": {
+    "message": "Data"
+  },
+  "sse_event_data_placeholder": {
+    "message": "data: mỗi dòng là một dòng data"
+  },
+  "error_sse_no_events": {
+    "message": "Thêm ít nhất một event."
+  },
+  "error_sse_too_many": {
+    "message": "Một event stream có tối đa $1 event."
+  },
+  "error_sse_delay": {
+    "message": "Thời gian chờ phải là số mili giây nguyên từ 0 đến $1."
+  },
+  "error_sse_retry": {
+    "message": "Retry phải là số mili giây nguyên."
+  },
+  "error_sse_repeat": {
+    "message": "Phát danh sách từ 1 đến $1 lần."
+  },
+  "sse_import_empty": {
+    "message": "Không tìm thấy event: các event cách nhau bằng một dòng trống và có dòng data:, event:, id: hoặc retry:."
+  },
+  "sse_imported": {
+    "message": "Đã nhập $1 event."
+  },
+  "sse_captured_none": {
+    "message": "Chưa có request đã bắt nào khớp pattern này. Tải luồng một lần khi đang chặn request rồi thử lại."
+  },
+  "sse_captured_empty": {
+    "message": "Response đã bắt của $1 không có body event-stream. Tích Fetch hoặc XHR ở Capture Body rồi tải lại luồng; body của EventSource không được bắt, hãy dán văn bản của nó."
+  },
+  "summary_sse_one": {
+    "message": "1 event"
+  },
+  "summary_sse_other": {
+    "message": "$1 event"
+  },
+  "summary_sse_loop": {
+    "message": "lặp"
+  },
+  "summary_sse_repeat": {
+    "message": "×$1"
+  },
+  "detail_sse": {
+    "message": "Trả về một luồng Server-Sent Events; không gọi server"
   }
 }

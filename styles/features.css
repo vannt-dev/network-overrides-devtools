@@ -461,3 +461,73 @@
   margin: 0 0 4px;
   overflow-wrap: anywhere;
 }
+/* Event-stream rules: the list of Server-Sent Events */
+.sse-events {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sse-event {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid #d9e2ec;
+  border-radius: 6px;
+}
+.sse-event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+}
+.sse-event-number {
+  align-self: center;
+  min-width: 2em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #486581;
+}
+.sse-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.75rem;
+  color: #486581;
+}
+.sse-event-head .sse-field {
+  flex: 1;
+  min-width: 70px;
+}
+.sse-event-data,
+#modal-sse-raw {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: monospace;
+}
+.sse-play {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 6px 0;
+}
+.sse-play .sse-repeat-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.sse-repeat-field input {
+  width: 5em;
+}
+.modal-sse-import {
+  margin-top: 6px;
+}
+.modal-sse-import > summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: #334e68;
+}
+.modal-sse .modal-body-footer {
+  flex-wrap: wrap;
+}

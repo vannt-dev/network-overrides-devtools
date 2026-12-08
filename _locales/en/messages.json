@@ -1216,5 +1216,125 @@
   },
   "detail_collection": {
     "message": "Answered from the collection in the browser; the server is never called"
+  },
+  "preset_event_stream": {
+    "message": "Event stream"
+  },
+  "preset_event_stream_title": {
+    "message": "Answer with a stream of Server-Sent Events, like an LLM token stream"
+  },
+  "mode_sse": {
+    "message": "Event stream (Server-Sent Events)"
+  },
+  "field_sse_help": {
+    "message": "The rule answers with <code>Content-Type: text/event-stream</code> and these events, each after its wait. The server is never called. In the page, <code>fetch()</code> and <code>EventSource</code> get the events at their times; XMLHttpRequest, workers and requests made before the debugger attached get every event at once, played once and then closed: reload the page after adding the first event-stream rule."
+  },
+  "sse_events_label": {
+    "message": "Events"
+  },
+  "sse_add_event": {
+    "message": "Add event"
+  },
+  "sse_repeat": {
+    "message": "Play the list"
+  },
+  "sse_repeat_times": {
+    "message": "time(s)"
+  },
+  "sse_loop": {
+    "message": "Loop until the page closes the stream"
+  },
+  "sse_close": {
+    "message": "Close the stream after the last event"
+  },
+  "sse_import_summary": {
+    "message": "Import text/event-stream"
+  },
+  "sse_raw_label": {
+    "message": "Raw text/event-stream text"
+  },
+  "sse_import_gap": {
+    "message": "Wait between imported events (ms)"
+  },
+  "sse_import_text": {
+    "message": "Replace the events with this text"
+  },
+  "sse_import_captured": {
+    "message": "Import from captured stream"
+  },
+  "sse_import_captured_title": {
+    "message": "Use the body of the latest captured request this pattern matches"
+  },
+  "sse_event_number": {
+    "message": "#$1"
+  },
+  "sse_event_delay": {
+    "message": "Wait (ms)"
+  },
+  "sse_event_name": {
+    "message": "Event"
+  },
+  "sse_event_id": {
+    "message": "ID"
+  },
+  "sse_event_retry": {
+    "message": "Retry (ms)"
+  },
+  "sse_event_up": {
+    "message": "Move up"
+  },
+  "sse_event_down": {
+    "message": "Move down"
+  },
+  "sse_event_remove": {
+    "message": "Remove event"
+  },
+  "sse_event_data": {
+    "message": "Data"
+  },
+  "sse_event_data_placeholder": {
+    "message": "data: one line per data line"
+  },
+  "error_sse_no_events": {
+    "message": "Add at least one event."
+  },
+  "error_sse_too_many": {
+    "message": "An event stream holds at most $1 events."
+  },
+  "error_sse_delay": {
+    "message": "A wait must be a whole number of milliseconds from 0 to $1."
+  },
+  "error_sse_retry": {
+    "message": "Retry must be a whole number of milliseconds."
+  },
+  "error_sse_repeat": {
+    "message": "Play the list from 1 to $1 times."
+  },
+  "sse_import_empty": {
+    "message": "No event found: events are separated by a blank line and hold data:, event:, id: or retry: lines."
+  },
+  "sse_imported": {
+    "message": "Imported $1 event(s)."
+  },
+  "sse_captured_none": {
+    "message": "No captured request matches this pattern yet. Load the stream once with interception on, then try again."
+  },
+  "sse_captured_empty": {
+    "message": "The captured response of $1 has no event-stream body. Tick Fetch or XHR under Capture Body and load the stream again; EventSource bodies are not captured, so paste their text instead."
+  },
+  "summary_sse_one": {
+    "message": "1 event"
+  },
+  "summary_sse_other": {
+    "message": "$1 events"
+  },
+  "summary_sse_loop": {
+    "message": "loop"
+  },
+  "summary_sse_repeat": {
+    "message": "×$1"
+  },
+  "detail_sse": {
+    "message": "Answers with a Server-Sent Events stream; the server is never called"
   }
 }

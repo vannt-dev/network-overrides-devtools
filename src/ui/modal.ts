@@ -3,6 +3,7 @@
 /// <reference path="./headers-editor.ts" />
 /// <reference path="./response-variants.ts" />
 /// <reference path="./collection-rule.ts" />
+/// <reference path="./sse-rule.ts" />
 
 namespace NetworkOverridesUi {
   export const FAIL_REASONS = [
@@ -102,12 +103,24 @@ namespace NetworkOverridesUi {
     const isPatch = isBody && elements.modalMode?.value === 'patch';
     // A pass-through rule keeps the real body: there is no body to type.
     const isPassthrough = isBody && elements.modalMode?.value === 'passthrough';
+    // An event stream is typed as a list of events instead of a body.
+    const isSse = isBody && elements.modalMode?.value === 'sse';
     const bodyField = fieldOf(elements.modalBody);
-    if (bodyField) bodyField.style.display = isPassthrough ? 'none' : '';
+    if (bodyField) bodyField.style.display = isPassthrough || isSse ? 'none' : '';
+    if (elements.modalSseFields) elements.modalSseFields.style.display = isSse ? '' : 'none';
+    if (isBody) {
+      // It never calls the server: no request to change, no server headers to remove.
+      const show = (el: HTMLElement | null | undefined, visible: boolean) => {
+        if (el) el.style.display = visible ? '' : 'none';
+      };
+      show(elements.modalRemoveHeadersField, !isSse);
+      show(elements.modalRequestHeadersField, !isSse);
+      show(elements.modalRequestBodyField, !isSse);
+    }
     if (elements.modalPassthroughHelp) {
       elements.modalPassthroughHelp.style.display = isPassthrough ? '' : 'none';
     }
-    if (elements.modalPreviewContainer && isPassthrough) {
+    if (elements.modalPreviewContainer && (isPassthrough || isSse)) {
       elements.modalPreviewContainer.style.display = 'none';
     }
     // Other responses go with a typed or loaded body only.
@@ -134,7 +147,8 @@ namespace NetworkOverridesUi {
     }
     const respondAtRequest = fieldOf(elements.modalRespondAtRequest);
     if (respondAtRequest) {
-      respondAtRequest.style.display = isBody && !isPatch && !isPassthrough ? '' : 'none';
+      // An event stream always answers without the server.
+      respondAtRequest.style.display = isBody && !isPatch && !isPassthrough && !isSse ? '' : 'none';
     }
     if (elements.modalBody) {
       elements.modalBody.placeholder = isScript
@@ -230,6 +244,7 @@ namespace NetworkOverridesUi {
     }
     prefillResponseVariants(elements, existing);
     prefillCollectionFields(elements, existing);
+    prefillSseFields(elements, existing);
     elements.modalFailReason.value =
       existing?.failReason && FAIL_REASONS.includes(existing.failReason)
         ? existing.failReason
@@ -286,18 +301,22 @@ namespace NetworkOverridesUi {
           filled(elements.modalMatchHeaders) +
           (elements.modalMatchBody?.value ? 1 : 0)) + (elements.modalGlobalRule?.checked ? 1 : 0);
     const realResponse = mode === 'patch' || mode === 'passthrough';
+    // An event stream always answers without the server.
+    const isSse = type === 'body' && mode === 'sse';
     const timing =
       (isShown(fieldOf(elements.modalDelay)) ? filled(elements.modalDelay) : 0) +
       (type === 'fail' ? 1 : 0) +
-      (type === 'body' && !realResponse && elements.modalRespondAtRequest?.checked ? 1 : 0);
+      (type === 'body' && !realResponse && !isSse && elements.modalRespondAtRequest?.checked
+        ? 1
+        : 0);
     const removed = NetworkOverridesUtils.parseHeaderNames(
       elements.modalRemoveHeaders?.value || ''
     );
     const responseHeaders =
-      type === 'body'
+      type === 'body' && !isSse
         ? countHeaderLines(elements.modalHeaders?.value) +
           ('names' in removed ? removed.names.length : 1)
-        : type === 'collection'
+        : type === 'collection' || isSse
           ? countHeaderLines(elements.modalHeaders?.value)
           : 0;
     const responses =
@@ -308,7 +327,7 @@ namespace NetworkOverridesUi {
       elements.modalProcessTemplates?.checked === false;
     const bodyType = (type === 'body' && mode !== 'text' ? 1 : 0) + (templatesOff ? 1 : 0);
     const request =
-      type === 'body'
+      type === 'body' && !isSse
         ? filled(elements.modalRequestBody) + countHeaderLines(elements.modalRequestHeaders?.value)
         : 0;
     return {
@@ -391,7 +410,7 @@ namespace NetworkOverridesUi {
   }
 
   export type PresetName =
-    'empty-list' | 'server-error' | 'slow' | 'offline' | 'no-csp' | 'no-cache';
+    'empty-list' | 'server-error' | 'slow' | 'offline' | 'no-csp' | 'no-cache' | 'event-stream';
 
   /** The headers the "No CSP" and "No cache" presets remove from the real response. */
   export const CSP_HEADER_NAMES = [
@@ -413,6 +432,7 @@ namespace NetworkOverridesUi {
     if (preset === 'slow') return t('preset_slow');
     if (preset === 'no-csp') return t('preset_no_csp');
     if (preset === 'no-cache') return t('preset_no_cache');
+    if (preset === 'event-stream') return t('preset_event_stream');
     return t('preset_offline');
   }
 
@@ -465,6 +485,9 @@ namespace NetworkOverridesUi {
       keepRealResponseWithout(elements, CSP_HEADER_NAMES);
     } else if (preset === 'no-cache') {
       keepRealResponseWithout(elements, CACHE_HEADER_NAMES);
+    } else if (preset === 'event-stream') {
+      chooseModalType(elements, 'body');
+      useEventStream(elements, SSE_STARTER_EVENTS);
     }
     updateScriptHelp(elements);
     updateBodyFormatAction(elements);

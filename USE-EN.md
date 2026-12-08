@@ -93,7 +93,7 @@ Click **Mock this** on an API (or the API row) to open the modal. It shows the e
   - **No cache**: keep the real response and remove its caching headers (`Cache-Control`, `Expires`, `ETag`, `Last-Modified`, `Pragma`, `Age`).
 - **URL pattern**: URL pattern for matching. You can edit it, also after **Mock this**: change `/api/users/42` to `/api/users/*` so one rule matches more URLs.
 - **Method**: Dropdown (`Any`, `GET`, `POST`, `PUT`, `PATCH`, `DELETE`) to scope the rule to a specific request method. Defaults to `Any`, which matches every method. Pre-filled from the captured request's method when opening the modal from a captured API.
-- **Mock response / Redirect / Network error / WebSocket / Inject JS/CSS / CRUD collection**: Choose the rule type (see [6.13](#613-crud-collection-a-fake-rest-api) for CRUD collection).
+- **Mock response / Redirect / Network error / WebSocket / Inject JS/CSS / CRUD collection**: Choose the rule type (see [6.13](#613-crud-collection-a-fake-rest-api) for CRUD collection). For a Server-Sent Events stream, see [6.14](#614-event-stream-server-sent-events).
 - **Status code** (mock response): blank keeps the real status. Pre-filled from the captured request when it can carry a body (not 204, 304 or other 3xx).
 - **Response body**: Custom response content (for a mock response).
 - **Redirect URL**: Target URL (for redirect).
@@ -394,6 +394,16 @@ A `POST`, `PUT` or `PATCH` whose body is not a JSON object gets `400`; a method 
 - **Current data** (in the editor, once the rule is saved) shows the list as the page sees it now. Edit it and press **Save data**, press **Refresh** after the page changed it, or **Reset to seed** to start over.
 - `{{...}}` placeholders and variables in the seed are filled once, when the list is made from it, so `{{$uuid}}` gives each item a fixed id-like value. A seed with placeholders outside strings is checked only once they are filled.
 - **Delay**, **Response headers**, **Method** and the conditions under **Advanced** work as for a mock response. A collection is limited to about 1 MB of JSON; a change that would make it larger gets `413`.
+
+### 6.14. Event stream (Server-Sent Events)
+
+Pick **Event stream** in **Advanced → Body type**, or press the **Event stream** preset, to answer with `Content-Type: text/event-stream` and a list of events: a chat UI can be tried against an LLM-style token stream, or a dashboard against live updates, without a backend. The server is never called.
+
+- Each event has a **Wait (ms)** before it is sent (0–120000), an optional **Event** name (blank is a plain `message`), the **Data** (each line becomes a `data:` line; `{{...}}` placeholders and variables work), an optional **ID** (the page reads it as `lastEventId`) and an optional **Retry** in ms. **Add event**, the arrows and **×** add, move and remove events.
+- **Play the list** N times (1–100), or **Loop until the page closes the stream**. **Close the stream after the last event** is on by default; turned off, the stream stays open and idle.
+- **Import text/event-stream**: paste raw text (comments, CRLF and multi-line data are understood) and press **Replace the events with this text**, or press **Import from captured stream** to use the body of the latest captured request the pattern matches. Imported events are spaced by **Wait between imported events**. Bodies are captured for the types ticked under **Capture Body** (Fetch and XHR by default); paste the text of an `EventSource` stream instead.
+- `fetch()` readers and `EventSource` in the page get each event at its time. An `EventSource` whose stream ends fires `error` and connects again after the retry time (3 s by default), so the stream plays again unless the page calls `close()`, as with a real server.
+- `XMLHttpRequest`, Web Workers, cross-origin iframes and requests sent before interception was on get every event at once, played once and then closed. Reload the page after the first event-stream rule if it was already open.
 
 ---
 

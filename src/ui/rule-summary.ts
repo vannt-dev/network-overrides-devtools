@@ -93,6 +93,13 @@ namespace NetworkOverridesUi {
       } else if (rule.mode === 'patch') {
         const fields = rule.patch?.length || 0;
         parts.push(fields === 1 ? t('summary_patch_one') : t('summary_patch_other', fields));
+      } else if (rule.mode === 'sse') {
+        const events = rule.sse?.events?.length || 0;
+        parts.push(events === 1 ? t('summary_sse_one') : t('summary_sse_other', String(events)));
+        if (rule.sse?.loop) parts.push(t('summary_sse_loop'));
+        else if ((rule.sse?.repeat || 1) > 1) {
+          parts.push(t('summary_sse_repeat', String(rule.sse?.repeat)));
+        }
       } else if (rule.mode === 'script') parts.push(t('summary_script'));
       else if (rule.mode === 'passthrough') parts.push(t('summary_real_response'));
       else if (rule.fileName) parts.push(t('summary_local_file', rule.fileName));
@@ -101,10 +108,19 @@ namespace NetworkOverridesUi {
       if (NetworkOverridesUtils.hasResponseVariants(rule)) {
         parts.push(t('summary_random', String((rule.responses?.length || 0) + 1)));
       }
-      if (rule.respondAtRequest && rule.mode !== 'patch' && rule.mode !== 'passthrough') {
+      if (
+        rule.respondAtRequest &&
+        rule.mode !== 'patch' &&
+        rule.mode !== 'passthrough' &&
+        rule.mode !== 'sse'
+      ) {
         parts.push(t('summary_no_server'));
       }
-      const filled = rule.mode === 'text' || rule.mode === 'file' || rule.mode === 'collection';
+      const filled =
+        rule.mode === 'text' ||
+        rule.mode === 'file' ||
+        rule.mode === 'collection' ||
+        rule.mode === 'sse';
       if (rule.processTemplates === false && filled) {
         parts.push(t('summary_templates_off'));
       }

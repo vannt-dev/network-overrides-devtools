@@ -14,6 +14,8 @@ Highlights:
 - Return weighted random responses from one rule, with an optional seed for repeatable tests.
 - Fill mock bodies with placeholders such as {{$uuid}}, dates, random names and numbers, query values, and {{$jwt}}: a well-formed fake JWT with your own claims and lifetime (not validly signed).
 - Fake a whole REST API with a CRUD collection rule: GET, POST, PUT, PATCH, and DELETE on a list and its items, with changes kept for the browser session, so create, edit, and delete flows work before the backend exists.
+- Mock Server-Sent Events streams: a list of timed events sent to EventSource and fetch() readers, played once, several times, or in a loop, to try a chat UI or a live dashboard without a backend.
+- Start a script rule from a template: ten commented examples such as changing a JSON field, returning an error, or failing now and then.
 - Simulate HTTP statuses, latency, redirects, and network failures.
 - Enable, disable, duplicate, import, export, and organize reusable rules.
 - Keep rules separated by domain and restore interception after service-worker restarts.

@@ -2,6 +2,7 @@
 /// <reference types="chrome" />
 /// <reference path="../shared.ts" />
 /// <reference path="../tab-state.ts" />
+/// <reference path="../rule-values.ts" />
 
 // Source text of the page-side wrapper, prepended to background.bundle.js by
 // scripts/bundle.mjs (see src/injected/websocket-wrapper.ts).
@@ -27,8 +28,43 @@ namespace NetworkOverridesBackground {
     return rules.filter(rule => rule.kind === 'websocket' && rule.enabled !== false);
   }
 
-  function wrapperScript(rules: OverrideRule[]): string {
-    return `(${NETWORK_OVERRIDES_WS_WRAPPER})(${JSON.stringify(rules)});`;
+  /** What the page wrapper needs to know of an event-stream rule: which requests it may answer. */
+  export interface StreamTarget {
+    pattern: string;
+    method?: string;
+    matchQuery?: NetworkOverridesShared.MatchCondition[];
+    // The rule needs a request body (body text or GraphQL operation), which
+    // an EventSource request never has.
+    needsBody?: boolean;
+  }
+
+  /**
+   * The requests the page wrapper watches for event streams it can space
+   * out: those of the enabled event-stream rules, variables filled in. The
+   * background still decides which rule answers; this only spares every
+   * other request the wrapper.
+   */
+  function activeStreamTargets(
+    rules: OverrideRule[],
+    variables: NetworkOverridesUtils.Variables
+  ): StreamTarget[] {
+    return rules
+      .filter(rule => rule.mode === 'sse' && rule.kind !== 'websocket' && rule.enabled !== false)
+      .map(rule => {
+        const target: StreamTarget = {
+          pattern: NetworkOverridesUtils.rulePattern(rule, variables),
+        };
+        if (rule.method) target.method = rule.method;
+        if (Array.isArray(rule.matchQuery) && rule.matchQuery.length > 0) {
+          target.matchQuery = rule.matchQuery;
+        }
+        if (rule.matchBody || rule.graphqlOperation?.trim()) target.needsBody = true;
+        return target;
+      });
+  }
+
+  function wrapperScript(rules: OverrideRule[], streams: StreamTarget[]): string {
+    return `(${NETWORK_OVERRIDES_WS_WRAPPER})(${JSON.stringify(rules)}, ${JSON.stringify(streams)});`;
   }
 
   /**
@@ -56,8 +92,11 @@ namespace NetworkOverridesBackground {
     // A detached tab has no session to send to; the next attach syncs again.
     if (!state.attached && !rt.attachPromise) return;
     const rules = state.enabled ? activeWebSocketRules(state.overrides) : [];
+    const streams = state.enabled
+      ? activeStreamTargets(state.overrides, state.variables || {})
+      : [];
 
-    if (rules.length === 0) {
+    if (rules.length === 0 && streams.length === 0) {
       if (rt.wsScriptId !== undefined) {
         const identifier = rt.wsScriptId;
         rt.wsScriptId = undefined;
@@ -87,7 +126,7 @@ namespace NetworkOverridesBackground {
         () => {}
       );
     }
-    const source = wrapperScript(rules);
+    const source = wrapperScript(rules, streams);
     const added = await command<{ identifier?: string }>(
       tabId,
       'Page.addScriptToEvaluateOnNewDocument',
@@ -99,9 +138,10 @@ namespace NetworkOverridesBackground {
   }
 
   /**
-   * Puts the tab's enabled WebSocket rules into the page now and into every
-   * document it loads next. Failures are logged, never thrown: HTTP
-   * interception must keep working without the WebSocket part.
+   * Puts the tab's enabled WebSocket rules, and the addresses of its enabled
+   * event-stream rules, into the page now and into every document it loads
+   * next. Failures are logged, never thrown: HTTP interception must keep
+   * working without the page part.
    */
   export function syncWebSocketRules(tabId: number): Promise<void> {
     const rt = TabState.runtime(tabId);

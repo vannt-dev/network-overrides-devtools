@@ -47,7 +47,7 @@ test('attaching with a WebSocket rule installs the binding and the wrapper', asy
   assert.deepEqual(normalize(wsCommands[2].params), { name: '__nowsReport' });
   const source = wsCommands[3].params.source;
   assert.equal(wsCommands[4].params.expression, source);
-  assert.ok(source.startsWith('((function (rules)'));
+  assert.ok(source.startsWith('((function (rules, streams)'));
   assert.ok(source.includes(JSON.stringify([wsRule])));
 });
 

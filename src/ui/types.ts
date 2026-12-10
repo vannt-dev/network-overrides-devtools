@@ -78,6 +78,8 @@ namespace NetworkOverridesUi {
     modalRequestBody?: HTMLTextAreaElement;
     modalRequestBodyField?: HTMLElement;
     modalProcessTemplates?: HTMLInputElement;
+    modalScriptTemplates?: HTMLElement;
+    modalScriptTemplate?: HTMLSelectElement;
     modalRespondAtRequest?: HTMLInputElement;
     modalGlobalRule?: HTMLInputElement;
     modalGraphqlOp?: HTMLInputElement;
@@ -138,6 +140,16 @@ namespace NetworkOverridesUi {
     modalCollectionSave?: HTMLButtonElement;
     modalCollectionReset?: HTMLButtonElement;
     modalCollectionNote?: HTMLElement;
+    modalSseFields?: HTMLDivElement;
+    modalSseEvents?: HTMLDivElement;
+    modalSseAdd?: HTMLButtonElement;
+    modalSseRepeat?: HTMLInputElement;
+    modalSseLoop?: HTMLInputElement;
+    modalSseClose?: HTMLInputElement;
+    modalSseRaw?: HTMLTextAreaElement;
+    modalSseImportGap?: HTMLInputElement;
+    modalSseRawImport?: HTMLButtonElement;
+    modalSseCaptured?: HTMLButtonElement;
   }
 
   export interface AppOptions {

@@ -80,6 +80,34 @@ const server = http.createServer((req, res) => {
     res.end('plain text, not JSON');
     return;
   }
+  if (req.url.startsWith('/sse/page.html')) {
+    // Opens an EventSource and a fetch() stream to an address an
+    // event-stream rule answers; each event is logged with its time.
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(`<!doctype html><title>sse</title><script>
+      window.sse = { es: [], fetch: [] };
+      const t0 = performance.now();
+      const at = () => Math.round(performance.now() - t0);
+      const source = new EventSource('/api/sse-stream');
+      source.addEventListener('token', e => window.sse.es.push([e.data, at()]));
+      source.addEventListener('done', e => {
+        window.sse.es.push([e.data, at()]);
+        source.close();
+      });
+      fetch('/api/sse-stream').then(async response => {
+        window.sse.type = response.headers.get('content-type');
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          window.sse.fetch.push([decoder.decode(value), at()]);
+        }
+        window.sse.fetchDone = at();
+      });
+    </script>`);
+    return;
+  }
   if (req.url.startsWith('/static/')) {
     const cache = { 'Cache-Control': 'max-age=3600' };
     if (req.url.startsWith('/static/page.html')) {
@@ -955,6 +983,54 @@ return {
     JSON.stringify({ expected: expectedPicks, statuses: picks.map(pick => pick.status) })
   );
   await popup.screenshot({ path: path.join(WORK_DIR, '3i-headers-vars-weighted.png') });
+
+  // ---- 3j. event streams: pasted text/event-stream events reach EventSource
+  // and a fetch() reader in order and spaced in time, the server never called.
+  // Gaps are checked as lower bounds only: a slow CI machine adds time.
+  await openNewRule('api/sse-stream', 'body');
+  await popup.click('.preset-btn[data-preset="event-stream"]');
+  await popup.click('#modal-sse-import > summary');
+  await popup.fill(
+    '#modal-sse-raw',
+    'event: token\ndata: Hel\n\nevent: token\ndata: lo\n\nevent: done\ndata: [DONE]\n\n'
+  );
+  await popup.fill('#modal-sse-import-gap', '300');
+  await popup.click('#modal-sse-raw-import');
+  const sseRows = await popup.locator('#modal-sse-events .sse-event').count();
+  await popup.screenshot({ path: path.join(WORK_DIR, '3j-event-stream-import.png') });
+  await popup.locator('#modal-sse-events').scrollIntoViewIfNeeded();
+  await popup.screenshot({ path: path.join(WORK_DIR, '3j-event-stream-events.png') });
+  await saveRule();
+  await site.goto(`http://127.0.0.1:${PORT}/sse/page.html`);
+  await site
+    .waitForFunction(
+      () => window.sse && window.sse.fetchDone !== undefined && window.sse.es.length >= 3,
+      null,
+      {
+        timeout: 10000,
+      }
+    )
+    .catch(() => {});
+  const sse = await site.evaluate(() => window.sse);
+  const esData = sse.es.map(([data]) => data);
+  const esTimes = sse.es.map(([, at]) => at);
+  const fetchText = sse.fetch.map(([chunk]) => chunk).join('');
+  const fetchTimes = sse.fetch.map(([, at]) => at);
+  const spaced = times =>
+    times.length >= 3 && times[1] - times[0] >= 250 && times[2] - times[1] >= 250;
+  report(
+    'an event-stream rule streams its events to EventSource and fetch() in order, spaced in time',
+    sseRows === 3 &&
+      JSON.stringify(esData) === JSON.stringify(['Hel', 'lo', '[DONE]']) &&
+      spaced(esTimes) &&
+      fetchText ===
+        'event: token\ndata: Hel\n\nevent: token\ndata: lo\n\nevent: done\ndata: [DONE]\n\n' &&
+      spaced(fetchTimes) &&
+      /^text\/event-stream/.test(sse.type || '') &&
+      sse.fetchDone !== undefined,
+    JSON.stringify({ sseRows, ...sse })
+  );
+  await site.goto(`http://127.0.0.1:${PORT}/`);
 
   // A rule of about 3 MB is saved here and checked again after the worker restart.
   const bigBody = `window.BIG = "yes"; /* ${'x'.repeat(3 * 1024 * 1024)} */`;

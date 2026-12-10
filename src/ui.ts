@@ -105,6 +105,8 @@ namespace NetworkOverridesUi {
       modalRequestBody: document.getElementById('modal-request-body') as HTMLTextAreaElement,
       modalRequestBodyField: document.getElementById('modal-request-body-field') as HTMLElement,
       modalProcessTemplates: document.getElementById('modal-process-templates') as HTMLInputElement,
+      modalScriptTemplates: document.getElementById('modal-script-templates') as HTMLElement,
+      modalScriptTemplate: document.getElementById('modal-script-template') as HTMLSelectElement,
       modalRespondAtRequest: document.getElementById(
         'modal-respond-at-request'
       ) as HTMLInputElement,
@@ -172,6 +174,16 @@ namespace NetworkOverridesUi {
       modalCollectionSave: document.getElementById('modal-collection-save') as HTMLButtonElement,
       modalCollectionReset: document.getElementById('modal-collection-reset') as HTMLButtonElement,
       modalCollectionNote: document.getElementById('modal-collection-note') as HTMLElement,
+      modalSseFields: document.getElementById('modal-sse-fields') as HTMLDivElement,
+      modalSseEvents: document.getElementById('modal-sse-events') as HTMLDivElement,
+      modalSseAdd: document.getElementById('modal-sse-add') as HTMLButtonElement,
+      modalSseRepeat: document.getElementById('modal-sse-repeat') as HTMLInputElement,
+      modalSseLoop: document.getElementById('modal-sse-loop') as HTMLInputElement,
+      modalSseClose: document.getElementById('modal-sse-close') as HTMLInputElement,
+      modalSseRaw: document.getElementById('modal-sse-raw') as HTMLTextAreaElement,
+      modalSseImportGap: document.getElementById('modal-sse-import-gap') as HTMLInputElement,
+      modalSseRawImport: document.getElementById('modal-sse-raw-import') as HTMLButtonElement,
+      modalSseCaptured: document.getElementById('modal-sse-captured') as HTMLButtonElement,
       modalRequestHeadersTable: document.getElementById(
         'modal-request-headers-table'
       ) as HTMLDivElement,
@@ -528,6 +540,12 @@ namespace NetworkOverridesUi {
     elements.modal
       ?.querySelector('input[name="modal-override-type"][value="collection"]')
       ?.addEventListener('change', () => void collectionEditor.load());
+    bindSseEditor({
+      elements,
+      tabId: () => activeTabId,
+      capturedApis: () => state.capturedApis,
+      variables: () => uiVariables(state),
+    });
     bindVariablesDialog({
       elements,
       state,

@@ -488,6 +488,12 @@ return { status: 200, body: { ...data, items: data.items.slice(0, 3) } };</pre>
           Rule nhập vào có thể chứa script, và script chạy trong các trang mà rule khớp: chỉ nhập
           file bạn tin cậy.
         </li>
+        <li>
+          <strong>Bắt đầu từ mẫu</strong> phía trên ô soạn điền sẵn một script mẫu có chú thích:
+          thêm hoặc đổi header, đổi một trường JSON, trả chậm, status lỗi, làm rỗng danh sách,
+          response của URL khác, giá trị ngẫu nhiên, thỉnh thoảng lỗi, trả lời theo method hoặc dựng
+          câu trả lời từ request. Script đã có chỉ bị thay khi bạn đồng ý.
+        </li>
       </ul>
 
       <h3 id="static-files">6.8. Thay một file tĩnh</h3>
@@ -647,6 +653,36 @@ return { status: 200, body: { ...data, items: data.items.slice(0, 3) } };</pre>
           Placeholder và biến trong seed được điền một lần, lúc tạo danh sách. Delay, response
           header, method và điều kiện dùng như với mock response; request khác origin được trả lời
           preflight.
+        </li>
+      </ul>
+
+      <h3 id="event-stream">6.13. Event stream (Server-Sent Events)</h3>
+      <p>
+        Chọn <strong>Event stream</strong> trong <strong>Advanced → Body type</strong>, hoặc bấm
+        preset <strong>Event stream</strong>, để trả về
+        <code>Content-Type: text/event-stream</code> với một danh sách event: thử giao diện chat với
+        luồng token kiểu LLM, hoặc dashboard với dữ liệu cập nhật liên tục, mà không cần backend.
+        Không gọi server.
+      </p>
+      <ul>
+        <li>
+          Mỗi event có <strong>Chờ (ms)</strong> trước khi gửi, tên <strong>Event</strong> tùy chọn,
+          <strong>Data</strong> (mỗi dòng thành một dòng <code>data:</code>; dùng được placeholder
+          và biến), <strong>ID</strong> và <strong>Retry</strong> tùy chọn.
+        </li>
+        <li>
+          <strong>Phát danh sách</strong> N lần, hoặc <strong>Lặp</strong> đến khi trang đóng luồng;
+          <strong>Đóng luồng sau event cuối</strong> bật sẵn.
+        </li>
+        <li>
+          <strong>Nhập text/event-stream</strong> chuyển văn bản dán vào, hoặc response đã bắt gần
+          nhất khớp pattern, thành các event cách nhau theo thời gian chờ bạn chọn.
+        </li>
+        <li>
+          <code>fetch()</code> đọc dần và <code>EventSource</code> nhận mỗi event đúng thời điểm.
+          <code>EventSource</code> kết nối lại khi luồng kết thúc, giống server thật, trừ khi trang
+          gọi <code>close()</code>. XMLHttpRequest, worker và request gửi trước khi bật chặn nhận
+          mọi event cùng lúc.
         </li>
       </ul>
 

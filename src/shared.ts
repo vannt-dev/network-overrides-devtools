@@ -4,7 +4,8 @@
 declare namespace NetworkOverridesShared {
   // 'passthrough' keeps the real body (and status, unless the rule sets one): only headers change.
   // 'collection' answers a small REST API from a list kept for the session; body = the seed list.
-  type OverrideMode = 'text' | 'file' | 'script' | 'patch' | 'passthrough' | 'collection';
+  // 'sse' answers with the Server-Sent Events of `sse`; body stays ''.
+  type OverrideMode = 'text' | 'file' | 'script' | 'patch' | 'passthrough' | 'collection' | 'sse';
   type CollectionIdType = 'number' | 'uuid';
   type ThrottlePreset = 'none' | 'fast3g' | 'slow3g' | 'offline';
   type WsDirection = 'send' | 'receive' | 'both';
@@ -45,6 +46,22 @@ declare namespace NetworkOverridesShared {
     wsAction?: WsAction; // websocket rules
     collectionIdField?: string; // collection rules: the field holding the id; undefined = 'id'
     collectionIdType?: CollectionIdType; // mode 'collection': new ids; undefined = 'number'
+    sse?: SseStream; // mode 'sse': the events the rule answers with
+  }
+  /** One Server-Sent Event of an event-stream rule. */
+  interface SseEvent {
+    event?: string; // the `event:` name; undefined = 'message'
+    data: string; // each line becomes one `data:` line
+    id?: string;
+    retry?: number; // reconnection time in ms
+    delayMs?: number; // 0–120000 ms waited before this event is sent; undefined = 0
+  }
+  /** The events of an event-stream rule and how they are played. */
+  interface SseStream {
+    events: SseEvent[];
+    repeat?: number; // how many times the list plays, 1–100; undefined = 1
+    loop?: boolean; // plays the list until the page closes the stream
+    keepOpen?: boolean; // leaves the stream open after the last event; undefined = closed
   }
   /** One more answer of a rule with weighted random responses; unset fields come from the rule. */
   interface ResponseVariant {

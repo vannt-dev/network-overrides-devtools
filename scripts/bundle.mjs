@@ -8,6 +8,7 @@ const backgroundFiles = [
   'utils.js',
   'static-files.js',
   'rule-values.js',
+  'sse.js',
   'collection.js',
   'shared.js',
   'tab-state.js',
@@ -26,8 +27,10 @@ const uiFiles = [
   'utils.js',
   'static-files.js',
   'rule-values.js',
+  'sse.js',
   'collection.js',
   'shared.js',
+  'script-templates.js',
   'ui/i18n.js',
   'ui/types.js',
   'ui/view-utils.js',
@@ -44,6 +47,7 @@ const uiFiles = [
   'ui/websocket-rule.js',
   'ui/static-rule.js',
   'ui/collection-rule.js',
+  'ui/sse-rule.js',
   'ui/response-variants.js',
   'ui/variables.js',
   'ui/rule-summary.js',
@@ -60,17 +64,23 @@ function stripSourceMapComments(text) {
   return text.replace(/^\/\/# sourceMappingURL=.*(?:\r?\n|$)/gm, '');
 }
 
-// The WebSocket wrapper runs inside web pages, so it is shipped as source
-// text: a function expression the background evaluates with the rules,
-// `(<source>)(rules)`. utils.js goes in with it for pattern matching and
-// templates; everything stays inside the function, off the page's globals.
+// The page wrapper (WebSocket frames and event streams) runs inside web pages,
+// so it is shipped as source text: a function expression the background
+// evaluates with the rules, `(<source>)(rules, streams)`. utils.js and sse.js
+// go in with it for pattern matching, templates and the event-stream format;
+// everything stays inside the function, off the page's globals.
 async function buildWebSocketWrapperSource() {
   const parts = [];
-  for (const relFile of ['utils.js', 'injected/websocket-wrapper.js']) {
+  for (const relFile of [
+    'utils.js',
+    'sse.js',
+    'injected/stream-wrapper.js',
+    'injected/websocket-wrapper.js',
+  ]) {
     const text = await fs.readFile(path.join(distDir, relFile), 'utf8');
     parts.push(stripSourceMapComments(text));
   }
-  return `(function (rules) {\n${parts.join('\n')}\nNetworkOverridesInjected.install(window, rules);\n})`;
+  return `(function (rules, streams) {\n${parts.join('\n')}\nNetworkOverridesInjected.install(window, rules, streams);\n})`;
 }
 
 // The UI's messages, key to text, for every language in _locales. The UI falls

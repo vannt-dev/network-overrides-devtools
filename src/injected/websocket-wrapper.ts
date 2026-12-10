@@ -1,10 +1,12 @@
 /*! SPDX-License-Identifier: MIT | Copyright (c) 2025 Van Nguyen | github.com/vannt-dev/network-overrides-devtools */
 /// <reference path="../shared.ts" />
 /// <reference path="../utils.ts" />
+/// <reference path="./stream-wrapper.ts" />
 
-// Runs in the page's main world, wrapped in `(function (rules) { … })` by
-// scripts/bundle.mjs together with utils.js. Nothing here may touch extension
-// APIs: the page talks back only through the `__nowsReport` CDP binding.
+// Runs in the page's main world, wrapped in `(function (rules, streams) { … })`
+// by scripts/bundle.mjs together with utils.js, sse.js and stream-wrapper.js.
+// Nothing here may touch extension APIs: the page talks back only through the
+// `__nowsReport` CDP binding.
 namespace NetworkOverridesInjected {
   type OverrideRule = NetworkOverridesShared.OverrideRule;
   type Direction = 'send' | 'receive';
@@ -133,12 +135,21 @@ namespace NetworkOverridesInjected {
     }
   }
 
-  export function install(win: any, initialRules: OverrideRule[]): void {
+  export function install(
+    win: any,
+    initialRules: OverrideRule[],
+    initialStreams: StreamTarget[] = []
+  ): void {
     const existing = win[INSTALLED];
     if (existing) {
-      existing.setRules(initialRules);
+      existing.setRules(initialRules, initialStreams);
       return;
     }
+    // Event streams are wrapped apart, so a page without WebSocket keeps them.
+    let streams: { setTargets: (targets: StreamTarget[]) => void } | null = null;
+    try {
+      streams = installStreams(win, initialStreams);
+    } catch {}
 
     let rules: OverrideRule[] = Array.isArray(initialRules) ? initialRules : [];
     const reportedErrors = new Set<string>();
@@ -265,10 +276,11 @@ namespace NetworkOverridesInjected {
     // Not enumerable, so the page does not meet it when listing `window`.
     Object.defineProperty(win, INSTALLED, {
       value: {
-        setRules(next: OverrideRule[]) {
+        setRules(next: OverrideRule[], nextStreams?: StreamTarget[]) {
           rules = Array.isArray(next) ? next : [];
           // Counts gathered so far belong to the places of the old list.
           appliedByRule = {};
+          streams?.setTargets(Array.isArray(nextStreams) ? nextStreams : []);
         },
       },
     });

@@ -33,6 +33,7 @@ Chrome's built-in [Local Overrides](https://developer.chrome.com/docs/devtools/o
 - **Request changes**: add or overwrite request headers, replace the request payload, or redirect the request to another URL before it is sent.
 - **Narrower matching**: limit a rule to one HTTP method, one GraphQL `operationName`, given query parameters, request headers or a text in the request body, or match URLs with a regular expression.
 - **Computed responses and WebSocket frames**: a script rule builds the response in JavaScript from the request and the real response; WebSocket rules replace, substitute, block or delay text frames.
+- **Mock Server-Sent Events streams**: an event-stream rule answers with `text/event-stream` and a list of events (name, data, id, retry), each after its own wait, so a chat UI can be tested against an LLM-style token stream, or a dashboard against live updates, without a backend.
 - **A stateful fake REST API**: a CRUD collection rule answers `GET`, `POST`, `PUT`, `PATCH` and `DELETE` for a list and its items from data kept for the session, so a create, edit and delete flow works before the backend exists.
 - **Inject JS/CSS into the real page**: an inject rule adds your script and stylesheet to every page a pattern matches, while the page itself still comes from the server. The page keeps its Content-Security-Policy; only the injected code is let through, by its hash.
 
@@ -45,11 +46,11 @@ anything else is not published by vannt-dev.
 
 | Live API capture                                            | Override editor                                                 |
 | ----------------------------------------------------------- | --------------------------------------------------------------- |
-| ![Captured APIs](store-assets/v2.13.0/01-captured-apis.png) | ![Override editor](store-assets/v2.13.0/02-override-editor.png) |
+| ![Captured APIs](store-assets/v2.14.0/01-captured-apis.png) | ![Override editor](store-assets/v2.14.0/02-override-editor.png) |
 
 | Reusable override rules                                       | Save and apply feedback                                                |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| ![Override rules](store-assets/v2.13.0/03-override-rules.png) | ![Save and retry feedback](store-assets/v2.13.0/04-save-and-retry.png) |
+| ![Override rules](store-assets/v2.14.0/03-override-rules.png) | ![Save and retry feedback](store-assets/v2.14.0/04-save-and-retry.png) |
 
 - **Real-time API Type & Tab Counters**: Live request counters next to each resource filter (`XHR (5)`, `Fetch (12)`, `Doc (1)`, `JS (3)`, `CSS (0)`) and in tab headers (`Captured APIs (15)`, `Overridden (3)`, `Rules (2)`).
 - **High-Performance LRU Regex & Batch DOM Rendering**: LRU-cached `RegExp` pattern matching (`regexCache`) and `DocumentFragment` batch DOM rendering to handle heavy network traffic without UI lag.
@@ -78,6 +79,7 @@ anything else is not published by vannt-dev.
   - **WebSocket frames**: rewrite, substitute (regex with `$1`), block or delay the text frames a page sends or receives on a real WebSocket. Pick "WebSocket" in the override dialog, or click a **WS** entry in the APIs tab. See [WebSocket frame rules](#websocket-frame-rules).
   - **Inject JS/CSS**: add your own script and stylesheet to the pages a rule matches, while the real page still loads. On pages with a Content-Security-Policy, the hash of the injected code is added to the policy, so only that code is let through and the rest of the policy stays; **Remove the page's Content-Security-Policy** is an opt-in last resort.
   - **CRUD collection**: a fake REST API that remembers changes. Give the list address (`/api/todos`) and seed data (a JSON array of objects); `GET` lists (with `?field=value` filters, `_page`/`_limit` and `X-Total-Count`), `POST` adds with the next number id or a UUID (`201`), `GET`/`PUT`/`PATCH`/`DELETE /api/todos/1` read, replace, merge or remove one item (`404` when missing, `204` on delete). The data lasts for the browser session and can be viewed, edited or reset to the seed in the editor; the server is never called.
+- **Event streams (Server-Sent Events)**: the body type **Event stream** (or the **Event stream** preset) answers with `Content-Type: text/event-stream` and a list of events, each with an optional `event:` name, `data:` (several lines become several `data:` lines), `id:`, `retry:` and a wait in milliseconds before it is sent. The list can play several times or loop, and the stream can close after the last event or stay open. Paste raw `text/event-stream` text, or import a captured response, to fill the list. See [Event streams](#event-streams-server-sent-events).
 - **Remove response headers, keep the real body**: list headers to drop from a response (`x-debug-*` drops every header with that start). The body mode **Keep the real response (headers only)** passes the server's body through untouched while the status and headers change; the **No CSP** and **No cache** presets set it up in one click.
 - **Variables**: `name: value` pairs for one site or every site (a site value wins), written as `{{name}}` in URL patterns, redirect URLs, header values and bodies, and read by scripts as `request.vars`. `\{{name}}` keeps the text as written.
 - **Weighted random responses**: a mock rule can hold more responses, each with a weight (`80` / `20` answers the first about 8 times in 10). A seed makes the order repeatable for automated tests, and the header `x-network-overrides-response` says which response was given.
@@ -85,8 +87,8 @@ anything else is not published by vannt-dev.
 - **View captured APIs**, grouped by resource type (XHR, Fetch, JS, CSS, Img, Doc, WS, etc.), with real-time updates from the background service worker.
 - **Search APIs** by URL substring.
 - **One-click override creation**: Click **Mock this** (or the row) on any captured API to open the editor filled from the real request: URL pattern, method, status and response body. The pattern stays editable, so you can widen it (for example `/api/users/42` to `/api/users/*`). When a rule already covers the request, its rule opens instead, so nothing is duplicated.
-- **A short editor**: the editor shows only the URL pattern, method, type, status and response body. Everything else sits in a collapsed **Advanced** section, grouped as Conditions, Timing & failure, Response headers, Body type (patch & script), Random responses and Change the request. A group that holds a value opens by itself and shows how many settings it holds, so nothing is hidden silently.
-- **One-click presets**: **Empty list** (status 200 with `[]`, or the real JSON with its lists emptied), **Server error** (500), **Slow (3 s)** (a 3000 ms delay), **Offline** (a network error), **No CSP** and **No cache** (keep the real response without its Content-Security-Policy or caching headers), filled into the editor's own fields.
+- **A short editor**: the editor shows only the URL pattern, method, type, status and response body. Everything else sits in a collapsed **Advanced** section, grouped as Conditions, Timing & failure, Response headers, Body type (patch, script & event stream), Random responses and Change the request. A group that holds a value opens by itself and shows how many settings it holds, so nothing is hidden silently.
+- **One-click presets**: **Empty list** (status 200 with `[]`, or the real JSON with its lists emptied), **Server error** (500), **Slow (3 s)** (a 3000 ms delay), **Offline** (a network error), **No CSP** and **No cache** (keep the real response without its Content-Security-Policy or caching headers), and **Event stream** (a short token stream to edit), filled into the editor's own fields.
 - **One line per rule**: the Rules tab shows each rule as what it matches and what it does, for example `GET /api/orders + query page=2 → 500 · slow 3 s` or `ws wss://example.com/socket → replace frames`. Click it for the full editor.
 - **Dynamic Response Templating**: Insert dynamic placeholders into mock responses (`{{$uuid}}`, `{{$isoDate}}`, `{{$epoch}}`, `{{$randomEmail}}`, `{{$randomName}}`, `{{$randomInt(min, max)}}`, `{{$query(paramName)}}`, `{{$jwt}}` for a well-formed fake JWT with your own claims; it is not validly signed).
 - **Per-rule hit counter**: every rule in the Rules tab shows how many times it was applied in this session (`0` greyed, a number highlighted), with the time and URL of the last one in its tooltip, so you can tell at a glance whether a rule is being applied at all. **Reset counts** starts over. The counts live in the session only and are never saved, exported or imported with the rules.
@@ -113,8 +115,10 @@ src/
 ├── popup.ts                 # Action popup entrypoint
 ├── ui.ts                    # Shared UI state & controller orchestration
 ├── shared.ts                # Shared OverrideRule, ApiEntry, and header types
+├── script-templates.ts      # Ready-made scripts for the Script mode's template picker
 ├── tab-state.ts             # Per-tab state store, session persistence, & worker rehydration
 ├── static-files.ts          # Content-Type guessing, HTML injection & CSP hash helpers
+├── sse.ts                   # text/event-stream writer, parser & event pacing
 ├── utils.ts                 # Pattern matching, wildcard, dynamic templates, LRU regex cache, & origin helpers
 ├── background/
 │   ├── api-capture.ts       # CDP Network event listener & API tracking
@@ -123,8 +127,9 @@ src/
 │   ├── interceptor.ts       # Fetch.requestPaused request/response/fail interceptor
 │   ├── message-router.ts    # Background message listener & route handler
 │   ├── response-script.ts   # Runs Script (JavaScript) rules in the inspected page
-│   └── websocket-bridge.ts  # Installs the WebSocket wrapper and sends it the frame rules
+│   └── websocket-bridge.ts  # Installs the page wrapper and sends it the frame and stream rules
 ├── injected/
+│   ├── stream-wrapper.ts    # In-page fetch/EventSource wrapper that spaces out mocked event streams
 │   └── websocket-wrapper.ts # In-page WebSocket wrapper that applies frame rules
 └── ui/
     ├── api-list.ts          # Render captured APIs & resource type counters
@@ -143,6 +148,7 @@ src/
     ├── rule-summary.ts      # One-line summary of each saved rule
     ├── rules-io-controller.ts # Import/export JSON rules & HAR/Swagger drag-and-drop
     ├── rules-list.ts        # Render saved rules list with action buttons & badges
+    ├── sse-rule.ts          # Event-stream body type: event list editor & text/event-stream import
     ├── static-rule.ts       # "Use a local file…" picker & Inject JS/CSS fields
     ├── swagger.ts          # Swagger / OpenAPI spec parser
     ├── toolbar-controller.ts# Enable toggle, search, refresh, tabs, & action buttons
@@ -217,6 +223,22 @@ Limits: only text frames are changed (binary frames pass untouched); sockets ope
 
 The wrapper is installed through the debugger session the extension already holds (`Page.addScriptToEvaluateOnNewDocument` and `Runtime.evaluate`), so it needs no extra permission. Turning interception off empties the rules in the page. If the debugger is detached another way (the "Cancel" button on Chrome's debugging bar, or DevTools taking over the tab), the page keeps its last rules until it reloads or interception is turned on again. Rule changes reach iframes that are already open only after they reload.
 
+## Event streams (Server-Sent Events)
+
+A body rule whose body type is **Event stream** (`"mode": "sse"`) answers with `Content-Type: text/event-stream` and the events in its `sse` field. It always answers without calling the server, so the address does not have to exist. Each event can have:
+
+| Field     | In the stream                                                                 |
+| --------- | ----------------------------------------------------------------------------- |
+| Wait (ms) | Time before the event is sent, 0–120000 (`delayMs`).                          |
+| Event     | `event: name`; blank sends a plain `message`.                                 |
+| Data      | One `data:` line per line of text. `{{...}}` placeholders and variables work. |
+| ID        | `id: value`; the page sees it as `lastEventId`.                               |
+| Retry     | `retry: ms`, the reconnection time `EventSource` uses after the stream ends.  |
+
+Below the list: **Play the list** N times (1–100), **Loop until the page closes the stream**, and **Close the stream after the last event** (on by default; off keeps the connection open and idle). **Import text/event-stream** turns pasted text, or the body of the latest captured request the pattern matches, into events; comments (`:` lines), CRLF and multi-line data are understood, and the imported events are spaced by the wait you choose. A captured body is kept only for the request types ticked under **Capture Body** (Fetch and XHR by default; EventSource bodies are not captured, so paste those).
+
+How the events reach the page: Chrome's debugger can only answer a request with its whole body, so the extension sends every event at once and a page-side wrapper (installed like the WebSocket one) hands them to `fetch()` readers and `EventSource` at their times. An `EventSource` whose stream ends fires `error` and connects again after the retry time (3 s by default), so the stream plays again unless the page calls `close()`, as with a real server. Requests the wrapper does not see get every event at once, played once and then closed: `XMLHttpRequest`, Web Workers and Service Workers, cross-origin iframes, and requests sent before interception was turned on (reload the page). The rule's status, response headers and delay apply as for any mock; the header `x-network-overrides-stream` carries the timing to the wrapper. The wrapper only reads requests an event-stream rule may answer (its address, method and query conditions); an `EventSource` it reads goes out as a `fetch()` request, so a real stream the rule then leaves alone (a request-header condition that does not hold) is listed as Fetch in the captured requests.
+
 ## Patch the real JSON response
 
 A body rule whose mode is **Patch the real JSON response** (`"mode": "patch"`) lets the request reach the server and changes only the fields you list in its JSON response. The rest of the data stays live, so the rule does not go stale the way a saved copy of the response does. In the editor, write one change per line:
@@ -270,6 +292,8 @@ return { status: 200, body: { ...data, items: data.items.slice(0, 3) } };
 
 A status or header the script returns wins over the rule's own Status and Response headers; the rule's delay still applies. Templates such as `{{now}}` are not processed in a script.
 
+**Start from a template**: above the script editor, pick a ready-made script to fill it: add or change a response header, change a JSON field, delay the response, return an error status, empty every list, answer with another URL's response, randomise a value, fail now and then (503), answer by request method, and build the answer from the request. Each is a few commented lines to edit. If the editor already holds a script, you are asked before it is replaced. The templates ship inside the extension; nothing is downloaded.
+
 The script runs in the inspected page, through the debugger session the extension already holds (`Runtime.evaluate`), so it can use `fetch`, `localStorage` and the page's own globals, and it needs no extra permission. It is given 5 seconds. A script that throws, returns nothing, returns a status outside 100–599, or runs out of time does not fall back to the real response: the request is answered with status `500`, the error as its text and the header `x-network-overrides-error: script`.
 
 Limits: the request stays paused while the script runs; a script on a request made by a Web Worker or a cross-origin iframe still runs in the top page; a binary original response reaches the script as garbled text. Rules imported from a file may contain scripts, which run in the pages they match — import only files you trust, as with any rule that replaces a page's JavaScript.
@@ -318,6 +342,7 @@ Optional fields on an override rule:
 | `responses`             | optional `{weight, statusCode?, body, responseHeaders?}[]` | Text/file body rules: more answers, one picked per request by weight (0–1000).                        |
 | `weight`                | optional integer 0–1000                                    | With `responses`: the weight of the rule's own answer (default 1).                                    |
 | `randomSeed`            | optional integer 0–4294967295                              | With `responses`: picks follow a repeatable order from this seed.                                     |
+| `sse`                   | `{events, repeat?, loop?, keepOpen?}`                      | With `"mode": "sse"`: events `{event?, data, id?, retry?, delayMs?}` (at most 1000), repeat 1–100.    |
 
 ### Answer without calling the server
 
@@ -385,7 +410,7 @@ The editor shows the everyday fields first:
 - **Presets**: **Empty list**, **Server error**, **Slow (3 s)** and **Offline** fill the fields below in one click.
 - **URL pattern** and **Method**.
 - The type of rule:
-  - **Mock response**: answer with a **Status code** (blank keeps the real one) and a **Response body**. The **Format JSON** action appears when the body contains valid JSON. **Use a local file…** fills the body from a file: text files stay editable, other files (images, fonts) are kept as is.
+  - **Mock response**: answer with a **Status code** (blank keeps the real one) and a **Response body**. The **Format JSON** action appears when the body contains valid JSON. **Use a local file…** fills the body from a file: text files stay editable, other files (images, fonts) are kept as is. The body type **Event stream** replaces the body with a list of Server-Sent Events (see [Event streams](#event-streams-server-sent-events)).
   - **Redirect**: Enter the target URL. Use `*` to substitute wildcards captured from the pattern match.
   - **Network error**: the request fails at the network layer instead of receiving a response. Pick the error under **Advanced → Timing & failure → Simulate a network error** (`Failed`, `TimedOut`, `ConnectionRefused`, `NameNotResolved`, `InternetDisconnected`); the group opens when you choose this type.
   - **WebSocket**: Replace, substitute, block or delay the text frames sent or received on a socket whose URL matches. Clicking a **WS** entry opens this type directly. See [WebSocket frame rules](#websocket-frame-rules).

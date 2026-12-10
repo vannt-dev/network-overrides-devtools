@@ -36,6 +36,8 @@ namespace NetworkOverridesUi {
     }
     if (rule.mode === 'collection') {
       lines.push(t('detail_collection'));
+    } else if (rule.mode === 'sse') {
+      lines.push(t('detail_sse'));
     } else if (rule.respondAtRequest && !rule.failReason && !rule.redirectUrl) {
       lines.push(t('detail_no_server'));
     }

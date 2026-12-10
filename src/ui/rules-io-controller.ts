@@ -1,5 +1,6 @@
 /*! SPDX-License-Identifier: MIT | Copyright (c) 2025 Van Nguyen | github.com/vannt-dev/network-overrides-devtools */
 /// <reference path="./types.ts" />
+/// <reference path="../sse.ts" />
 /// <reference path="./curl.ts" />
 /// <reference path="./swagger.ts" />
 /// <reference path="./profiles.ts" />
@@ -94,7 +95,12 @@ namespace NetworkOverridesUi {
         rule.mode === 'script' ||
         rule.mode === 'patch' ||
         rule.mode === 'passthrough' ||
-        rule.mode === 'collection') &&
+        rule.mode === 'collection' ||
+        rule.mode === 'sse') &&
+      // An event-stream rule carries its events; no other rule may.
+      (rule.mode === 'sse'
+        ? NetworkOverridesSse.streamError(rule.sse) === null
+        : rule.sse === undefined) &&
       (rule.collectionIdField === undefined || typeof rule.collectionIdField === 'string') &&
       (rule.collectionIdType === undefined ||
         rule.collectionIdType === 'number' ||
@@ -174,6 +180,10 @@ namespace NetworkOverridesUi {
     } else if (source.mode === 'passthrough') {
       // The real body is kept, so no body is carried.
       clean.body = '';
+    } else if (source.mode === 'sse') {
+      // The events are the answer, always given without the server.
+      clean.body = '';
+      clean.sse = NetworkOverridesSse.cleanStream(source.sse);
     } else if (source.mode === 'collection') {
       // A collection always answers without the server; only its id settings go with it.
       if (source.collectionIdField !== undefined) {

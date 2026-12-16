@@ -128,6 +128,9 @@
   "error_request_headers": {
     "message": "Request header phải viết mỗi dòng một “Header-Name: value”."
   },
+  "error_request_query": {
+    "message": "Không đọc được dòng đổi query: “$1”. Viết name=value để đặt, +name=value để thêm, -name để bỏ."
+  },
   "error_response_headers": {
     "message": "Response header thêm vào phải viết mỗi dòng một “Header-Name: value”."
   },
@@ -259,6 +262,12 @@
   },
   "field_request_headers": {
     "message": "Request header cần thêm hoặc thay (Key-Value hoặc Raw)"
+  },
+  "field_request_query": {
+    "message": "Tham số query cần đặt, thêm hoặc bỏ (mỗi dòng một)"
+  },
+  "field_request_query_hint": {
+    "message": "name=value đặt tham số, +name=value thêm một giá trị nữa, -name bỏ tham số. Giá trị dùng được {{biến}}."
   },
   "field_respond": {
     "message": "Trả lời mà không gọi server"
@@ -712,6 +721,12 @@
   },
   "summary_request_headers_other": {
     "message": "+$1 request header"
+  },
+  "summary_query_changes_one": {
+    "message": "đổi 1 tham số query"
+  },
+  "summary_query_changes_other": {
+    "message": "đổi $1 tham số query"
   },
   "summary_response_headers_one": {
     "message": "+1 response header"

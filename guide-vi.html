@@ -190,7 +190,7 @@
         </li>
         <li>
           <strong>Đổi request</strong>: thay request body gửi tới server, thêm hoặc thay request
-          header.
+          header, và đặt, thêm hoặc bỏ tham số query (xem 9.9).
         </li>
       </ul>
       <p>
@@ -968,6 +968,16 @@ return { status: 200, body: { ...data, items: data.items.slice(0, 3) } };</pre>
       <p>
         Ghi đè payload của request <code>POST</code>, <code>PUT</code> hoặc <code>PATCH</code> trước
         khi tới server, trong <strong>Nâng cao → Đổi request</strong>.
+      </p>
+      <p>
+        Ô <strong>Tham số query cần đặt, thêm hoặc bỏ</strong> trong cùng nhóm đổi query string mà
+        server nhận, mỗi dòng một thay đổi: <code>page=2</code> đặt <code>page</code> (thêm vào nếu
+        chưa có), <code>+tag=new</code> thêm một giá trị <code>tag</code> nữa,
+        <code>-debug</code> bỏ mọi giá trị <code>debug</code>, còn <code>flag</code> đứng riêng đặt
+        một cờ không có giá trị. Giá trị viết dạng chữ thường (không cần mã hóa URL) và dùng được
+        <code>{{biến}}</code>; tham số không nhắc tới được gửi nguyên như trang đã viết. Muốn chỉ
+        đổi query mà giữ response thật, chọn body type
+        <strong>Giữ response thật (chỉ sửa header)</strong>.
       </p>
 
       <h3>9.10. Giới hạn mạng và thống kê traffic</h3>

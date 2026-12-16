@@ -294,6 +294,110 @@ namespace NetworkOverridesUtils {
       .join('&');
   }
 
+  type QueryChange = NetworkOverridesShared.QueryChange;
+
+  /**
+   * The URL with the query changes applied in order: set replaces the first
+   * value in place (dropping repeats) or appends the parameter, add appends
+   * one more value, remove drops every value. Parameters no change names are
+   * left exactly as written, so signed or oddly encoded queries survive.
+   * `fill` turns each value into the text to send, e.g. filling variables.
+   */
+  export function applyQueryChanges(
+    url: string,
+    changes: QueryChange[] | undefined,
+    fill: (value: string) => string = value => value
+  ): string {
+    if (!Array.isArray(changes) || changes.length === 0) return url;
+    const hashAt = url.indexOf('#');
+    const hash = hashAt < 0 ? '' : url.slice(hashAt);
+    const beforeHash = hashAt < 0 ? url : url.slice(0, hashAt);
+    const queryAt = beforeHash.indexOf('?');
+    const base = queryAt < 0 ? beforeHash : beforeHash.slice(0, queryAt);
+    const query = queryAt < 0 ? '' : beforeHash.slice(queryAt + 1);
+    let parts = query ? query.split('&').filter(part => part !== '') : [];
+    const nameOf = (part: string) => {
+      const eq = part.indexOf('=');
+      return decodeQueryPart(eq < 0 ? part : part.slice(0, eq));
+    };
+    const write = (name: string, value: string | undefined) =>
+      typeof value === 'string'
+        ? `${encodeURIComponent(name)}=${encodeURIComponent(fill(value))}`
+        : encodeURIComponent(name);
+    let changed = false;
+    for (const change of changes) {
+      if (!change || typeof change.name !== 'string' || !change.name) continue;
+      const action = change.action || 'set';
+      if (action === 'remove') {
+        const kept = parts.filter(part => nameOf(part) !== change.name);
+        if (kept.length !== parts.length) changed = true;
+        parts = kept;
+      } else if (action === 'add') {
+        parts.push(write(change.name, change.value ?? ''));
+        changed = true;
+      } else {
+        const written = write(change.name, change.value);
+        let placed = false;
+        parts = parts.flatMap(part => {
+          if (nameOf(part) !== change.name) return [part];
+          changed = true;
+          if (placed) return [];
+          placed = true;
+          return [written];
+        });
+        if (!placed) parts.push(written);
+        changed = true;
+      }
+    }
+    if (!changed) return url;
+    const newQuery = parts.join('&');
+    return `${base}${newQuery ? `?${newQuery}` : ''}${hash}`;
+  }
+
+  /**
+   * Reads one change per line: `name=value` sets, `+name=value` adds another
+   * value, `-name` removes, a bare `name` sets a flag without a value. Names
+   * and values are written as plain text, not URL-encoded. The first line it
+   * cannot read is returned as the error.
+   */
+  export function parseQueryChanges(text: string): { changes: QueryChange[] } | { error: string } {
+    const changes: QueryChange[] = [];
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      const sign = line[0];
+      const action = sign === '+' ? 'add' : sign === '-' ? 'remove' : 'set';
+      const rest = action === 'set' ? line : line.slice(1);
+      const eq = rest.indexOf('=');
+      const name = (eq < 0 ? rest : rest.slice(0, eq)).trim();
+      if (!name) return { error: line };
+      if (action === 'remove') {
+        if (eq >= 0) return { error: line };
+        changes.push({ name, action });
+      } else if (eq < 0) {
+        if (action === 'add') return { error: line };
+        changes.push({ name, action });
+      } else {
+        changes.push({ name, value: rest.slice(eq + 1), action });
+      }
+    }
+    return { changes };
+  }
+
+  /** Writes query changes back as text that parseQueryChanges reads the same way. */
+  export function formatQueryChanges(changes: QueryChange[] | undefined): string {
+    return (changes || [])
+      .map(change => {
+        const action = change.action || 'set';
+        if (action === 'remove') return `-${change.name}`;
+        const prefix = action === 'add' ? '+' : '';
+        return typeof change.value === 'string'
+          ? `${prefix}${change.name}=${change.value}`
+          : `${prefix}${change.name}`;
+      })
+      .join('\n');
+  }
+
   /** Reads one `Name: value` or bare `Name` per line into header conditions. */
   export function parseHeaderConditions(text: string): MatchCondition[] {
     const conditions: MatchCondition[] = [];

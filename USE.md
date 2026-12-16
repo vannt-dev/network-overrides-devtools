@@ -107,7 +107,7 @@ Các tùy chọn còn lại nằm trong mục **Advanced** (mặc định thu g�
 - **Response headers**: header thêm vào response, và **Header cần bỏ khỏi response** (xem mục 6.11).
 - **Body type: patch & script**: **The response body is** `Text`, `Raw base64`, `Script (JavaScript)`, `Patch the real JSON response` (xem mục 6.7) hoặc `Keep the real response (headers only)` (xem mục 6.11), và **Fill in {{...}} placeholders**.
 - **Response ngẫu nhiên** (Random responses): thêm các response khác cho rule, mỗi cái có trọng số, và seed để thứ tự lặp lại được (xem mục 6.12).
-- **Change the request**: thay body của request gửi lên server, thêm hoặc thay request header.
+- **Change the request**: thay body của request gửi lên server, thêm hoặc thay request header, và đặt, thêm hoặc bỏ tham số query (xem mục 9.7).
 
 Nhóm nào đang có giá trị sẽ hiện số lượng trên tiêu đề và tự mở ra khi bạn sửa rule, nên không có thiết lập nào bị ẩn. Chọn **Network error** sẽ mở nhóm **Timing & failure** để hiện lỗi cần giả lập.
 
@@ -566,6 +566,8 @@ Tích chọn **Advanced → Conditions → Apply on every site (global rule)** k
 ### 9.7. Can thiệp & Ghi đè Request Payload
 
 Cho phép sửa đổi dữ liệu Request Payload (body của các request `POST`, `PUT`, `PATCH`) trước khi gửi lên Server bằng cách nhập nội dung mới vào **Advanced → Change the request → Replace the request body sent to the server** trong editor modal.
+
+Ô **Query parameters to set, add or remove** trong cùng nhóm đổi query string mà server nhận, mỗi dòng một thay đổi: `page=2` đặt `page` (thêm vào nếu chưa có), `+tag=new` thêm một giá trị `tag` nữa, `-debug` bỏ mọi giá trị `debug`, còn `flag` đứng riêng đặt một cờ không có giá trị. Giá trị viết dạng chữ thường (không cần mã hóa URL) và dùng được `{{biến}}`; tham số không nhắc tới được gửi nguyên như trang đã viết. Muốn chỉ đổi query mà giữ response thật, chọn body type `Keep the real response (headers only)`.
 
 ### 9.8. Giới hạn Mạng và Thống kê Traffic
 

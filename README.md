@@ -387,7 +387,7 @@ A rule can change the query string of a request before it is sent, under **Advan
 - `-debug` removes every `debug` value.
 - `flag` alone sets `flag` without a value (`?flag`).
 
-Changes apply in order, values may use `{{variables}}`, and parameters a change does not name are sent exactly as the page wrote them. Only the server sees the new address: the page, the captured list, rule conditions, templates and scripts keep the address the page sent, so a rule may remove a parameter its own condition needs. To change only the query and keep the real response, choose **Keep the real response** as the body type. Rules that redirect, fail or answer without the server send no request, so they change no query.
+Changes apply in order, values may use `{{variables}}`, and parameters a change does not name are sent exactly as the page wrote them. Only the server sees the new address: the page, rule conditions, templates and scripts keep the address the page sent, so a rule may remove a parameter its own condition needs. To change only the query and keep the real response, choose **Keep the real response** as the body type. Rules that redirect, fail or answer without the server send no request, so they change no query.
 
 ```json
 {

@@ -183,7 +183,7 @@ namespace NetworkOverridesBackground {
   /** How long a patch rule stays quiet after telling the panel it skipped something. */
   const PATCH_NOTICE_INTERVAL_MS = 10000;
   // Requests sent with a changed query, by tab and request id: the address the
-  // page wrote, so their response is matched and listed as the page sent it.
+  // page wrote, so their response is matched as the page sent it.
   const MAX_SENT_URLS = 500;
   const pageUrls = new Map<string, string>();
   function rememberPageUrl(key: string, url: string): void {
@@ -793,8 +793,9 @@ namespace NetworkOverridesBackground {
       typeof params.responseErrorReason !== 'string';
     const pageUrlKey = `${tabId}:${params.requestId}`;
     const pageUrl = isRequestStage ? undefined : pageUrls.get(pageUrlKey);
+    // A new request stage with the same id starts afresh: forget any old entry.
+    if (isRequestStage || pageUrl !== undefined) pageUrls.delete(pageUrlKey);
     if (pageUrl !== undefined) {
-      pageUrls.delete(pageUrlKey);
       params = { ...params, request: { ...params.request, url: pageUrl } };
     }
     const url = params.request?.url || '';

@@ -63,7 +63,7 @@ jobs:
 
       - name: Check the Store ZIP for remotely hosted code
         if: steps.check_tag.outputs.EXISTS != 'true'
-        uses: vannt-dev/mv3-remote-code-check@e979a72419ad9aa8ff48b56356f7b313d3dc12e7 # v0.7.0
+        uses: vannt-dev/mv3-remote-code-check@7a3f21b572c17d2663ee780a89d447423f470b85 # v0.9.0
         with:
           path: ${{ steps.zip.outputs.path }}
 
@@ -75,7 +75,7 @@ jobs:
 
       - name: Create GitHub Release
         if: steps.check_tag.outputs.EXISTS != 'true'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ env.TAG_NAME }}
           name: Network Overrides DevTools ${{ env.TAG_NAME }}

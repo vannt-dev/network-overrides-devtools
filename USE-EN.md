@@ -107,7 +107,7 @@ Everything else is in the collapsed **Advanced** section, in groups:
 - **Response headers**: headers to add to the response, and **Headers to remove from the response** (see [6.11](#611-keep-the-real-response-remove-headers)).
 - **Body type: patch & script**: **The response body is** `Text`, `Raw base64`, `Script (JavaScript)`, `Patch the real JSON response` (see [6.7](#67-patch-the-real-json-response)) or `Keep the real response (headers only)` (see [6.11](#611-keep-the-real-response-remove-headers)), and **Fill in {{...}} placeholders**.
 - **Random responses**: more answers for the rule, each with a weight, and a seed for a repeatable order (see [6.12](#612-random-responses-by-weight)).
-- **Change the request**: replace the request body sent to the server, and add or replace request headers.
+- **Change the request**: replace the request body sent to the server, add or replace request headers, and set, add or remove query parameters (see [9.7](#97-request-payload-modification)).
 
 A group that holds a value shows a count on its header, and opens by itself when you edit the rule, so no setting is hidden. Choosing **Network error** opens **Timing & failure** to show the error to simulate.
 
@@ -570,6 +570,8 @@ Check **Advanced → Conditions → Apply on every site (global rule)** when cre
 ### 9.7. Request Payload Modification
 
 Override outgoing POST, PUT, or PATCH request payloads before they reach the server by filling in **Advanced → Change the request → Replace the request body sent to the server** in the editor modal.
+
+**Query parameters to set, add or remove** in the same group changes the query string the server gets, one change per line: `page=2` sets `page` (adding it when missing), `+tag=new` adds one more `tag` value, `-debug` removes every `debug` value, and `flag` alone sets a flag without a value. Values are plain text and may use `{{variables}}`; parameters you do not name are sent as the page wrote them. To change only the query and keep the real response, choose `Keep the real response (headers only)` as the body type.
 
 ### 9.8. Network Throttling and Traffic Analytics
 

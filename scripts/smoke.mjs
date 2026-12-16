@@ -47,6 +47,12 @@ const server = http.createServer((req, res) => {
     res.end('{"real":true}');
     return;
   }
+  if (req.url.startsWith('/qp/')) {
+    // Says which query string reached the server, for the query change rules.
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ real: true, url: req.url }));
+    return;
+  }
   if (req.url.startsWith('/api/patch')) {
     res.writeHead(200, { 'Content-Type': 'application/json', 'X-Real': 'yes' });
     res.end(
@@ -572,6 +578,48 @@ return {
         conditional.noHeader === '{"real":true}' &&
         conditional.wrongBody === '{"real":true}',
       JSON.stringify(conditional)
+    );
+
+    // ---- 3f2. query change rule: the server gets the request with parameters
+    // set, added and removed; parameters the rule does not name stay as sent.
+    async function addQueryRule(pattern, mode, body, changes, matchQuery = '') {
+      await popup.click('#add-api-btn');
+      await popup.waitForSelector('#override-modal', { state: 'visible' });
+      await popup.fill('#modal-pattern', pattern);
+      await popup.check('input[name="modal-override-type"][value="body"]');
+      await openEditorGroup(popup, 'modal-group-body-type');
+      await popup.selectOption('#modal-mode', mode);
+      if (body) await popup.fill('#modal-body', body);
+      if (matchQuery) {
+        await openEditorGroup(popup, 'modal-match-fields');
+        await popup.fill('#modal-match-query', matchQuery);
+      }
+      await openEditorGroup(popup, 'modal-group-request');
+      await popup.fill('#modal-request-query', changes);
+      await popup.click('#save-override');
+      await popup.waitForSelector('#override-modal', { state: 'hidden' });
+      await popup.waitForTimeout(1000);
+    }
+    await addQueryRule('qp/echo', 'passthrough', '', 'page=2\n+tag=b\n-debug\nnote=a b&c');
+    const queryEcho = await site.evaluate(
+      u => fetch(u).then(r => r.json()),
+      `http://127.0.0.1:${PORT}/qp/echo?page=1&q=x%20y&debug=true&tag=a`
+    );
+    report(
+      'query change rule sets, adds and removes parameters before the request is sent',
+      queryEcho.url === '/qp/echo?page=2&q=x%20y&tag=a&tag=b&note=a%20b%26c',
+      JSON.stringify(queryEcho)
+    );
+    // A rule whose query condition names a parameter it removes still answers.
+    await addQueryRule('qp/mock', 'text', '{"mocked":"query"}', '-debug', 'debug');
+    const queryMock = await site.evaluate(
+      u => fetch(u).then(r => r.text()),
+      `http://127.0.0.1:${PORT}/qp/mock?debug=1`
+    );
+    report(
+      'a body rule that removes a parameter its condition needs still mocks the response',
+      queryMock === '{"mocked":"query"}',
+      queryMock
     );
 
     // ---- 3g. patch rule: the request reaches the server and only some fields

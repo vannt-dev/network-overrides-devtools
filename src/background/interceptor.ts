@@ -182,6 +182,17 @@ namespace NetworkOverridesBackground {
 
   /** How long a patch rule stays quiet after telling the panel it skipped something. */
   const PATCH_NOTICE_INTERVAL_MS = 10000;
+  // Requests sent with a changed query, by tab and request id: the address the
+  // page wrote, so their response is matched and listed as the page sent it.
+  const MAX_SENT_URLS = 500;
+  const pageUrls = new Map<string, string>();
+  function rememberPageUrl(key: string, url: string): void {
+    pageUrls.set(key, url);
+    if (pageUrls.size > MAX_SENT_URLS) {
+      const oldest = pageUrls.keys().next().value;
+      if (oldest !== undefined) pageUrls.delete(oldest);
+    }
+  }
   const lastPatchNotice = new Map<string, number>();
 
   /** Tells the open panels why a patch rule left a response (partly) unchanged. */
@@ -780,6 +791,12 @@ namespace NetworkOverridesBackground {
     const isRequestStage =
       typeof params.responseStatusCode !== 'number' &&
       typeof params.responseErrorReason !== 'string';
+    const pageUrlKey = `${tabId}:${params.requestId}`;
+    const pageUrl = isRequestStage ? undefined : pageUrls.get(pageUrlKey);
+    if (pageUrl !== undefined) {
+      pageUrls.delete(pageUrlKey);
+      params = { ...params, request: { ...params.request, url: pageUrl } };
+    }
     const url = params.request?.url || '';
     const state = TabState.get(tabId);
 
@@ -894,9 +911,21 @@ namespace NetworkOverridesBackground {
           Boolean(match) &&
           typeof match!.override.requestBody === 'string' &&
           match!.override.requestBody.trim().length > 0;
+        const queryUrl =
+          match && Array.isArray(match.override.requestQuery)
+            ? NetworkOverridesUtils.applyQueryChanges(url, match.override.requestQuery, value =>
+                Values.fillVariables(value, state.variables)
+              )
+            : url;
+        const hasReqQuery = queryUrl !== url;
 
-        if (match && (hasReqHeaders || hasReqBody)) {
+        if (match && (hasReqHeaders || hasReqBody || hasReqQuery)) {
           const continueParams: any = { requestId: params.requestId };
+          if (hasReqQuery) {
+            console.log('[NetworkOverrides] Query changed:', url, '→', queryUrl);
+            continueParams.url = queryUrl;
+            rememberPageUrl(pageUrlKey, url);
+          }
           if (hasReqHeaders && match.override.requestHeaders) {
             const originalHeaders = toFetchHeaders(params.request?.headers);
             const reqHeaderMap = new Map<string, string>();

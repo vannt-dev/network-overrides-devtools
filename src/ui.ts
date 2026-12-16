@@ -104,6 +104,8 @@ namespace NetworkOverridesUi {
       ) as HTMLElement,
       modalRequestBody: document.getElementById('modal-request-body') as HTMLTextAreaElement,
       modalRequestBodyField: document.getElementById('modal-request-body-field') as HTMLElement,
+      modalRequestQuery: document.getElementById('modal-request-query') as HTMLTextAreaElement,
+      modalRequestQueryField: document.getElementById('modal-request-query-field') as HTMLElement,
       modalProcessTemplates: document.getElementById('modal-process-templates') as HTMLInputElement,
       modalScriptTemplates: document.getElementById('modal-script-templates') as HTMLElement,
       modalScriptTemplate: document.getElementById('modal-script-template') as HTMLSelectElement,

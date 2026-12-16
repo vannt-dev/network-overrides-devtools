@@ -25,6 +25,7 @@ declare namespace NetworkOverridesShared {
     weight?: number; // with `responses`: the weight of the rule's own answer; undefined = 1
     randomSeed?: number; // with `responses`: picks follow a repeatable order from this seed
     requestHeaders?: FetchHeader[]; // extra/override request headers; applied at request stage
+    requestQuery?: QueryChange[]; // query parameters set, added or removed before the request is sent
     graphqlOperation?: string; // optional GraphQL operationName to match against request payload
     matchQuery?: MatchCondition[]; // every query parameter must be present (and equal, with a value)
     matchHeaders?: MatchCondition[]; // every request header must be present (and equal); names ignore case
@@ -114,5 +115,12 @@ declare namespace NetworkOverridesShared {
   interface MatchCondition {
     name: string;
     value?: string;
+  }
+  type QueryChangeAction = 'set' | 'add' | 'remove';
+  /** One change to the query string of a request before it is sent. */
+  interface QueryChange {
+    name: string; // decoded, as the server reads it
+    value?: string; // set/add; a set without a value writes a bare `name`; unused by remove
+    action?: QueryChangeAction; // undefined = 'set'
   }
 }

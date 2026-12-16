@@ -945,6 +945,25 @@
                 ></textarea>
                 <div id="modal-request-headers-table" class="modal-headers-table"></div>
               </label>
+              <label class="modal-field" id="modal-request-query-field">
+                <span data-i18n="field_request_query"
+                  >Query parameters to set, add or remove (one per line)</span
+                >
+                <textarea
+                  id="modal-request-query"
+                  rows="2"
+                  placeholder="page=2"
+                  aria-describedby="modal-request-query-hint"
+                ></textarea>
+                <p
+                  id="modal-request-query-hint"
+                  class="modal-field-hint"
+                  data-i18n="field_request_query_hint"
+                >
+                  name=value sets a parameter, +name=value adds one more value, -name removes it.
+                  Values can use {{variables}}.
+                </p>
+              </label>
             </details>
           </details>
         </div>

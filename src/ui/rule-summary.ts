@@ -149,6 +149,12 @@ namespace NetworkOverridesUi {
         count === 1 ? t('summary_request_headers_one') : t('summary_request_headers_other', count)
       );
     }
+    if (rule.requestQuery?.length) {
+      const count = rule.requestQuery.length;
+      parts.push(
+        count === 1 ? t('summary_query_changes_one') : t('summary_query_changes_other', count)
+      );
+    }
     return parts;
   }
 

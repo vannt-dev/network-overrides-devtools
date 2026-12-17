@@ -317,6 +317,20 @@ namespace NetworkOverridesUi {
       // An event stream always answers without the server: no request to
       // change, and no server headers to remove.
       const noServer = overrideType === 'collection' || mode === 'sse';
+      let requestQuery: NetworkOverridesShared.QueryChange[] = [];
+      if (elements.modalRequestQuery && !noServer) {
+        const query = NetworkOverridesUtils.parseQueryChanges(elements.modalRequestQuery.value);
+        if ('error' in query) {
+          showModalFeedback(
+            elements,
+            t('error_request_query', query.error),
+            'error',
+            elements.modalRequestQuery
+          );
+          return;
+        }
+        requestQuery = query.changes;
+      }
       let removeResponseHeaders: string[] = [];
       if (overrideType === 'body' && !noServer && elements.modalRemoveHeaders) {
         const removed = NetworkOverridesUtils.parseHeaderNames(elements.modalRemoveHeaders.value);
@@ -408,6 +422,7 @@ namespace NetworkOverridesUi {
       if (delayMs !== undefined) rule.delayMs = delayMs;
       if (responseHeaders.length > 0) rule.responseHeaders = responseHeaders;
       if (requestHeaders && requestHeaders.length > 0) rule.requestHeaders = requestHeaders;
+      if (requestQuery.length > 0) rule.requestQuery = requestQuery;
 
       await commit(rule);
     });

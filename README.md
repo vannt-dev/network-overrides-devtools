@@ -30,7 +30,7 @@ Chrome's built-in [Local Overrides](https://developer.chrome.com/docs/devtools/o
 
 - **Patch the real response**: keep what the server sends and change only some JSON fields, with no code: `set data.user.plan = "pro"`, `remove data.ads`, `set data.items[0].price = 0`. Local Overrides serve a saved copy instead, which goes stale as the real data changes. See [Patch the real JSON response](#patch-the-real-json-response).
 - **Status and per-rule delay**: a body rule can set the response status (100–599) and hold the response for up to 120 s, for that rule's requests only.
-- **Request changes**: add or overwrite request headers, replace the request payload, or redirect the request to another URL before it is sent.
+- **Request changes**: add or overwrite request headers, set, add or remove query parameters, replace the request payload, or redirect the request to another URL before it is sent.
 - **Narrower matching**: limit a rule to one HTTP method, one GraphQL `operationName`, given query parameters, request headers or a text in the request body, or match URLs with a regular expression.
 - **Computed responses and WebSocket frames**: a script rule builds the response in JavaScript from the request and the real response; WebSocket rules replace, substitute, block or delay text frames.
 - **Mock Server-Sent Events streams**: an event-stream rule answers with `text/event-stream` and a list of events (name, data, id, retry), each after its own wait, so a chat UI can be tested against an LLM-style token stream, or a dashboard against live updates, without a backend.
@@ -46,11 +46,11 @@ anything else is not published by vannt-dev.
 
 | Live API capture                                            | Override editor                                                 |
 | ----------------------------------------------------------- | --------------------------------------------------------------- |
-| ![Captured APIs](store-assets/v2.14.0/01-captured-apis.png) | ![Override editor](store-assets/v2.14.0/02-override-editor.png) |
+| ![Captured APIs](store-assets/v2.15.0/01-captured-apis.png) | ![Override editor](store-assets/v2.15.0/02-override-editor.png) |
 
 | Reusable override rules                                       | Save and apply feedback                                                |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| ![Override rules](store-assets/v2.14.0/03-override-rules.png) | ![Save and retry feedback](store-assets/v2.14.0/04-save-and-retry.png) |
+| ![Override rules](store-assets/v2.15.0/03-override-rules.png) | ![Save and retry feedback](store-assets/v2.15.0/04-save-and-retry.png) |
 
 - **Real-time API Type & Tab Counters**: Live request counters next to each resource filter (`XHR (5)`, `Fetch (12)`, `Doc (1)`, `JS (3)`, `CSS (0)`) and in tab headers (`Captured APIs (15)`, `Overridden (3)`, `Rules (2)`).
 - **High-Performance LRU Regex & Batch DOM Rendering**: LRU-cached `RegExp` pattern matching (`regexCache`) and `DocumentFragment` batch DOM rendering to handle heavy network traffic without UI lag.
@@ -81,7 +81,7 @@ anything else is not published by vannt-dev.
   - **CRUD collection**: a fake REST API that remembers changes. Give the list address (`/api/todos`) and seed data (a JSON array of objects); `GET` lists (with `?field=value` filters, `_page`/`_limit` and `X-Total-Count`), `POST` adds with the next number id or a UUID (`201`), `GET`/`PUT`/`PATCH`/`DELETE /api/todos/1` read, replace, merge or remove one item (`404` when missing, `204` on delete). The data lasts for the browser session and can be viewed, edited or reset to the seed in the editor; the server is never called.
 - **Event streams (Server-Sent Events)**: the body type **Event stream** (or the **Event stream** preset) answers with `Content-Type: text/event-stream` and a list of events, each with an optional `event:` name, `data:` (several lines become several `data:` lines), `id:`, `retry:` and a wait in milliseconds before it is sent. The list can play several times or loop, and the stream can close after the last event or stay open. Paste raw `text/event-stream` text, or import a captured response, to fill the list. See [Event streams](#event-streams-server-sent-events).
 - **Remove response headers, keep the real body**: list headers to drop from a response (`x-debug-*` drops every header with that start). The body mode **Keep the real response (headers only)** passes the server's body through untouched while the status and headers change; the **No CSP** and **No cache** presets set it up in one click.
-- **Variables**: `name: value` pairs for one site or every site (a site value wins), written as `{{name}}` in URL patterns, redirect URLs, header values and bodies, and read by scripts as `request.vars`. `\{{name}}` keeps the text as written.
+- **Variables**: `name: value` pairs for one site or every site (a site value wins), written as `{{name}}` in URL patterns, redirect URLs, header values, query change values and bodies, and read by scripts as `request.vars`. `\{{name}}` keeps the text as written.
 - **Weighted random responses**: a mock rule can hold more responses, each with a weight (`80` / `20` answers the first about 8 times in 10). A seed makes the order repeatable for automated tests, and the header `x-network-overrides-response` says which response was given.
 - **Status, headers, delay, and fail mocking**: a body rule can force the response status (100–599), add or overwrite response headers, and delay the response up to 120 s; a fail rule kills the request at the network layer (`Failed`, `TimedOut`, `ConnectionRefused`, `NameNotResolved`, `InternetDisconnected`).
 - **View captured APIs**, grouped by resource type (XHR, Fetch, JS, CSS, Img, Doc, WS, etc.), with real-time updates from the background service worker.
@@ -183,7 +183,7 @@ manifest.json                # Chrome Manifest V3 configuration
 2. **Debugger attachment**: When "Enable Overrides" is checked, `background.ts` calls `chrome.debugger.attach` on the active tab, enables `Network`, turns the browser cache off for the tab (`Network.setCacheDisabled`, so a rule also applies to a file the page had cached), applies the selected throttling preset, and enables `Fetch` for both Request and Response stages. Detachment happens on disable, tab close, or debugger disconnect.
 
 3. **Request interception** (`Fetch.requestPaused`):
-   - **Request stage**: Checks override rules in precedence order. A rule with `failReason` kills the request via `Fetch.failRequest` (after `delayMs`, if set). Otherwise a rule with `redirectUrl` redirects via `Fetch.continueRequest` with a modified URL — wildcards (`*`) in the redirect URL are substituted with captured groups from the pattern match. A body rule with `respondAtRequest` is answered here with `Fetch.fulfillRequest`, so the request is never sent.
+   - **Request stage**: Checks override rules in precedence order. A rule with `failReason` kills the request via `Fetch.failRequest` (after `delayMs`, if set). Otherwise a rule with `redirectUrl` redirects via `Fetch.continueRequest` with a modified URL — wildcards (`*`) in the redirect URL are substituted with captured groups from the pattern match. A body rule with `respondAtRequest` is answered here with `Fetch.fulfillRequest`, so the request is never sent. Otherwise request headers, query parameters (`requestQuery`) and the request body are changed in one `Fetch.continueRequest`.
    - **Response stage**: Checks override rules for a body replacement. If found, `Fetch.fulfillRequest` sends the custom body (base64-encoded) with the original status and headers — unless the rule overrides them via `statusCode`/`responseHeaders` (same-name headers overwritten case-insensitively) — plus the `x-network-overrides: true` and `x-network-overrides-pattern` markers, delayed by `delayMs` if set. An inject rule (`kind: 'inject'`) matches only documents: the real HTML is read with `Fetch.getResponseBody`, the stylesheet is added at the end of `<head>` and the script at the end of `<body>`, and the SHA-256 hashes of both are added to any CSP directive that would block them. If no rule matches, XHR/Fetch response bodies are stored for later auto-fill via `Fetch.getResponseBody`.
 
 4. **Recent API tracking**: `Network.requestWillBeSent` captures request metadata into an in-memory Map (per tabId), mirrored to `chrome.storage.session` under key `tabState_{tabId}` (debounced). Capped at 500 URLs and 100 bodies. On worker startup, this state is rehydrated from `chrome.storage.session` and the debugger is re-attached to tabs that were enabled; any legacy `recentApis_{tabId}` / `recentApiBodies_{tabId}` keys left over from older versions in `chrome.storage.local` are removed automatically.
@@ -333,6 +333,7 @@ Optional fields on an override rule:
 | `matchQuery`            | optional `{name, value?}[]`                                | Applies the rule only when every query parameter is present (and equal, when `value` is given).       |
 | `matchHeaders`          | optional `{name, value?}[]`                                | Applies the rule only when every request header is present (and equal); names ignore case.            |
 | `matchBody`             | optional string                                            | Applies the rule only when the request body contains this text.                                       |
+| `requestQuery`          | optional `{name, value?, action?}[]`                       | Query parameters changed before the request is sent; `action` is `set` (default), `add` or `remove`.  |
 | `fileName`              | optional string                                            | Body rules: the local file the body was loaded from; such a rule answers with 200 by default.         |
 | `kind`                  | optional `'http'`, `'websocket'` or `'inject'`             | `'inject'` adds `injectScript` / `injectStyle` to matched pages instead of answering requests.        |
 | `injectScript`          | optional string                                            | Inject rules: JavaScript added at the end of `<body>`.                                                |
@@ -376,6 +377,30 @@ A CORS preflight carries neither the request's headers nor its body, so only the
 ```
 
 Rule files exported before these fields existed import unchanged.
+
+### Query parameter changes
+
+A rule can change the query string of a request before it is sent, under **Advanced → Change the request**. Write one change per line, as plain text (not URL-encoded):
+
+- `page=2` sets `page` to `2`: the first `page` keeps its place with the new value, repeats are dropped, and a missing `page` is added at the end.
+- `+tag=new` adds one more `tag` value, keeping the ones already there.
+- `-debug` removes every `debug` value.
+- `flag` alone sets `flag` without a value (`?flag`).
+
+Changes apply in order, values may use `{{variables}}`, and parameters a change does not name are sent exactly as the page wrote them. Only the server sees the new address: the page, rule conditions, templates and scripts keep the address the page sent, so a rule may remove a parameter its own condition needs. To change only the query and keep the real response, choose **Keep the real response** as the body type. Rules that redirect, fail or answer without the server send no request, so they change no query.
+
+```json
+{
+  "pattern": "/api/orders",
+  "mode": "passthrough",
+  "body": "",
+  "requestQuery": [
+    { "name": "page", "value": "2", "action": "set" },
+    { "name": "tag", "value": "new", "action": "add" },
+    { "name": "debug", "action": "remove" }
+  ]
+}
+```
 
 ## Usage
 
@@ -422,7 +447,7 @@ Everything else is under **Advanced**, in groups that stay closed until you need
 - **Timing & failure**: a **Delay** in milliseconds, the network error to simulate, and **Answer without calling the server**. Body and fail rules can use delay; combine `TimedOut` with a long delay to simulate a real timeout.
 - **Response headers**: headers to add, in Key–Value or Raw mode.
 - **Body type: patch & script**: `Text`, `Raw base64`, `Script (JavaScript)` or `Patch the real JSON response`, and whether `{{...}}` placeholders are filled in.
-- **Change the request**: replace the request body, and add or replace request headers.
+- **Change the request**: replace the request body, add or replace request headers, and set, add or remove query parameters (see [Query parameter changes](#query-parameter-changes)).
 
 When you edit a rule, every group that holds a value opens and shows a count on its header.
 

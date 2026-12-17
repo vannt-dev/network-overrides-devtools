@@ -128,6 +128,9 @@
   "error_request_headers": {
     "message": "Request headers must use one “Header-Name: value” per line."
   },
+  "error_request_query": {
+    "message": "This query change cannot be read: “$1”. Use name=value to set, +name=value to add, -name to remove."
+  },
   "error_response_headers": {
     "message": "Extra response headers must use one “Header-Name: value” per line."
   },
@@ -259,6 +262,12 @@
   },
   "field_request_headers": {
     "message": "Request headers to add or replace (Key-Value or Raw)"
+  },
+  "field_request_query": {
+    "message": "Query parameters to set, add or remove (one per line)"
+  },
+  "field_request_query_hint": {
+    "message": "name=value sets a parameter, +name=value adds one more value, -name removes it. Values can use {{variables}}."
   },
   "field_respond": {
     "message": "Answer without calling the server"
@@ -712,6 +721,12 @@
   },
   "summary_request_headers_other": {
     "message": "+$1 request headers"
+  },
+  "summary_query_changes_one": {
+    "message": "1 query change"
+  },
+  "summary_query_changes_other": {
+    "message": "$1 query changes"
   },
   "summary_response_headers_one": {
     "message": "+1 response header"

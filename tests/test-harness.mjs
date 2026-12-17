@@ -255,6 +255,9 @@ function buildUiHtml({ captureTypeBoxes = false } = {}) {
             <textarea id="modal-request-headers"></textarea>
             <div id="modal-request-headers-table"></div>
           </label>
+          <label id="modal-request-query-field" class="modal-field">
+            <textarea id="modal-request-query"></textarea>
+          </label>
           <label id="modal-status-field"><input id="modal-status" type="number" /></label>
           <label><input id="modal-delay" type="number" /></label>
           <label id="modal-headers-field" class="modal-field">

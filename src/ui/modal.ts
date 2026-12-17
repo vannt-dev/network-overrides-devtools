@@ -73,6 +73,7 @@ namespace NetworkOverridesUi {
     const changesRequest = type !== 'fail' && type !== 'redirect' && !notHttp && !isCollection;
     show(elements.modalRequestHeadersField, changesRequest);
     show(elements.modalRequestBodyField, changesRequest);
+    show(elements.modalRequestQueryField, changesRequest);
     show(
       fieldOf(elements.modalDelay),
       isWs ? wsAction === 'delay' : type !== 'redirect' && !isInject
@@ -116,6 +117,7 @@ namespace NetworkOverridesUi {
       show(elements.modalRemoveHeadersField, !isSse);
       show(elements.modalRequestHeadersField, !isSse);
       show(elements.modalRequestBodyField, !isSse);
+      show(elements.modalRequestQueryField, !isSse);
     }
     if (elements.modalPassthroughHelp) {
       elements.modalPassthroughHelp.style.display = isPassthrough ? '' : 'none';
@@ -230,6 +232,11 @@ namespace NetworkOverridesUi {
     if (elements.modalRequestBody) {
       elements.modalRequestBody.value = existing?.requestBody || '';
     }
+    if (elements.modalRequestQuery) {
+      elements.modalRequestQuery.value = NetworkOverridesUtils.formatQueryChanges(
+        existing?.requestQuery
+      );
+    }
     if (elements.modalProcessTemplates) {
       elements.modalProcessTemplates.checked = existing?.processTemplates !== false;
     }
@@ -282,6 +289,11 @@ namespace NetworkOverridesUi {
     return text ? parseHeadersText(text).length : 0;
   }
 
+  /** Lines of a query change field that hold a change, readable or not. */
+  function countQueryLines(text: string | undefined): number {
+    return text ? text.split(/\r?\n/).filter(line => line.trim()).length : 0;
+  }
+
   /**
    * How many settings each Advanced group holds, counting only what saving
    * the rule would keep for the chosen type.
@@ -328,7 +340,9 @@ namespace NetworkOverridesUi {
     const bodyType = (type === 'body' && mode !== 'text' ? 1 : 0) + (templatesOff ? 1 : 0);
     const request =
       type === 'body' && !isSse
-        ? filled(elements.modalRequestBody) + countHeaderLines(elements.modalRequestHeaders?.value)
+        ? filled(elements.modalRequestBody) +
+          countHeaderLines(elements.modalRequestHeaders?.value) +
+          countQueryLines(elements.modalRequestQuery?.value)
         : 0;
     return {
       'modal-match-fields': conditions,

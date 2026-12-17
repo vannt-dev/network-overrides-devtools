@@ -189,8 +189,8 @@
           seed for a repeatable order (see <a href="#random-responses">6.11</a>).
         </li>
         <li>
-          <strong>Change the request</strong>: replace the request body sent to the server, and add
-          or replace request headers.
+          <strong>Change the request</strong>: replace the request body sent to the server, add or
+          replace request headers, and set, add or remove query parameters (see 9.9).
         </li>
       </ul>
       <p>
@@ -1003,6 +1003,16 @@ return { status: 200, body: { ...data, items: data.items.slice(0, 3) } };</pre>
       <p>
         Override outgoing <code>POST</code>, <code>PUT</code>, or <code>PATCH</code> request
         payloads before they reach the server, under <strong>Advanced → Change the request</strong>.
+      </p>
+      <p>
+        <strong>Query parameters to set, add or remove</strong>, in the same group, changes the
+        query string the server gets, one change per line: <code>page=2</code> sets
+        <code>page</code> (adding it when missing), <code>+tag=new</code> adds one more
+        <code>tag</code> value, <code>-debug</code> removes every <code>debug</code> value, and
+        <code>flag</code> alone sets a flag without a value. Values are plain text and may use
+        <code>{{variables}}</code>; parameters you do not name are sent as the page wrote them. To
+        change only the query and keep the real response, choose
+        <strong>Keep the real response (headers only)</strong> as the body type.
       </p>
 
       <h3>9.10. Network Throttling and Traffic Analytics</h3>

@@ -48,6 +48,32 @@ namespace NetworkOverridesUi {
     );
   }
 
+  const QUERY_ACTIONS = ['set', 'add', 'remove'];
+
+  function isValidQueryChanges(changes: any): boolean {
+    return (
+      changes === undefined ||
+      (Array.isArray(changes) &&
+        changes.every(
+          (change: any) =>
+            !!change &&
+            typeof change.name === 'string' &&
+            change.name.trim() !== '' &&
+            (change.value === undefined || typeof change.value === 'string') &&
+            (change.action === undefined || QUERY_ACTIONS.includes(change.action))
+        ))
+    );
+  }
+
+  function cleanQueryChanges(changes: any[]): NetworkOverridesShared.QueryChange[] {
+    return changes.map(change => {
+      const clean: NetworkOverridesShared.QueryChange = { name: change.name };
+      if (change.value !== undefined && change.action !== 'remove') clean.value = change.value;
+      clean.action = change.action || 'set';
+      return clean;
+    });
+  }
+
   function isWholeNumber(value: unknown, min: number, max: number): boolean {
     return Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
   }
@@ -126,6 +152,7 @@ namespace NetworkOverridesUi {
       (rule.graphqlOperation === undefined || typeof rule.graphqlOperation === 'string') &&
       isValidMatchConditions(rule.matchQuery) &&
       isValidMatchConditions(rule.matchHeaders) &&
+      isValidQueryChanges(rule.requestQuery) &&
       (rule.matchBody === undefined || typeof rule.matchBody === 'string') &&
       (rule.processTemplates === undefined || typeof rule.processTemplates === 'boolean') &&
       (rule.isGlobal === undefined || typeof rule.isGlobal === 'boolean') &&
@@ -163,6 +190,9 @@ namespace NetworkOverridesUi {
     if (source.method !== undefined) clean.method = source.method.toUpperCase();
     if (source.graphqlOperation !== undefined) clean.graphqlOperation = source.graphqlOperation;
     if (source.matchQuery !== undefined) clean.matchQuery = cleanMatchConditions(source.matchQuery);
+    if (source.requestQuery !== undefined) {
+      clean.requestQuery = cleanQueryChanges(source.requestQuery);
+    }
     if (source.matchHeaders !== undefined) {
       clean.matchHeaders = cleanMatchConditions(source.matchHeaders);
     }

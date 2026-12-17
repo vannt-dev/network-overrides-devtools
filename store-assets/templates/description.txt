@@ -10,6 +10,7 @@ Highlights:
 - Add your own JavaScript and CSS to the pages you test; their Content-Security-Policy is kept.
 - One-click presets: empty list, server error, slow response, offline, no CSP, no cache.
 - Override request and response headers, or remove response headers (such as CSP or cache headers) while keeping the real response body.
+- Set, add, or remove query parameters before a request is sent, such as a page size, an API version, or a feature flag, while the parameters you do not name reach the server unchanged.
 - Use {{name}} variables, set per site or for every site, in URL patterns, headers, and bodies.
 - Return weighted random responses from one rule, with an optional seed for repeatable tests.
 - Fill mock bodies with placeholders such as {{$uuid}}, dates, random names and numbers, query values, and {{$jwt}}: a well-formed fake JWT with your own claims and lifetime (not validly signed).

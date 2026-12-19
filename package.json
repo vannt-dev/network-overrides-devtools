@@ -1,7 +1,7 @@
 {
   "name": "network-overrides-devtools",
   "version": "2.15.0",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "engines": {
     "node": ">=22.22.1"

@@ -520,7 +520,7 @@ GitHub Actions (`.github/workflows/ci.yml`) installs dependencies, checks format
 npm run package:store
 ```
 
-Produces a ZIP in `release/` containing only the runtime files (`manifest.json`, `*.html`, `styles.css`, `dist/`, `icons/`) plus `privacy_policy.md`. `dist/` is cleaned and rebuilt first so stale compiled files never ship.
+Produces a ZIP in `release/` containing only the runtime files (`manifest.json`, `*.html`, `styles.css`, `dist/`, `icons/`) plus `LICENSE` and `privacy_policy.md`. `dist/` is cleaned and rebuilt first so stale compiled files never ship.
 
 ## Permissions
 
@@ -541,4 +541,10 @@ Produces a ZIP in `release/` containing only the runtime files (`manifest.json`,
 
 ## License
 
-Distributed under the MIT License. See [LICENSE](LICENSE).
+Source-available under the [PolyForm Shield License 1.0.0](LICENSE). You may use the extension for free,
+at work too, and read, change and share the code under its terms. You may not use the code to provide a
+product that competes with this one, even a free one: publishing a renamed copy to an extension store is
+not allowed.
+
+This summary is not the license; the [LICENSE](LICENSE) file is what applies. Versions up to and including
+2.15.0 were released under the MIT License and stay under it.

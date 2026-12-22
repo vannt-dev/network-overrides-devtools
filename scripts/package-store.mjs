@@ -9,6 +9,7 @@ const releaseDir = path.join(repoRoot, 'release');
 
 const requiredPaths = [
   'manifest.json',
+  'LICENSE',
   '_locales',
   'devtools.html',
   'panel.html',

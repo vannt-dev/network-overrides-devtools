@@ -38,12 +38,12 @@
     "c8": "^12.0.0",
     "eslint": "^10.17.0",
     "husky": "^9.1.5",
-    "jsdom": "^31.2.0",
+    "jsdom": "^31.3.0",
     "lint-staged": "^17.7.0",
-    "playwright": "^1.66.0",
-    "prettier": "^3.10.2",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.76.0"
   },
   "overrides": {
     "glob": "^14.0.6"

@@ -48,6 +48,7 @@ namespace NetworkOverridesUi {
     );
   }
 
+  const AFTER_LAST_RESPONSE = ['repeat', 'restart', 'passthrough'];
   const QUERY_ACTIONS = ['set', 'add', 'remove'];
 
   function isValidQueryChanges(changes: any): boolean {
@@ -85,15 +86,31 @@ namespace NetworkOverridesUi {
     return 'names' in parsed && parsed.names.length === names.length;
   }
 
+  /** Whether a rule's order settings fit together: a seed is for random, an end for an order. */
+  function isValidResponseOrder(rule: any): boolean {
+    if (rule.responseOrder === undefined || rule.responseOrder === 'random') {
+      return rule.afterLastResponse === undefined;
+    }
+    return (
+      rule.responseOrder === 'sequence' &&
+      NetworkOverridesUtils.answersInOrder(rule) &&
+      rule.randomSeed === undefined &&
+      (rule.afterLastResponse === undefined || AFTER_LAST_RESPONSE.includes(rule.afterLastResponse))
+    );
+  }
+
   function isValidResponseVariants(rule: any): boolean {
-    if (rule.responses === undefined) {
+    if (!isValidResponseOrder(rule)) return false;
+    // In order, the rule's own answer is enough: the calls after it reach the server.
+    if (rule.responses === undefined && rule.responseOrder !== 'sequence') {
       return rule.weight === undefined && rule.randomSeed === undefined;
     }
+    const responses = rule.responses === undefined ? [] : rule.responses;
     const maxWeight = NetworkOverridesUtils.MAX_RESPONSE_WEIGHT;
     return (
       (rule.mode === 'text' || rule.mode === 'file') &&
-      Array.isArray(rule.responses) &&
-      rule.responses.every(
+      Array.isArray(responses) &&
+      responses.every(
         (variant: any) =>
           !!variant &&
           typeof variant === 'object' &&
@@ -245,8 +262,12 @@ namespace NetworkOverridesUi {
         }
         return copy;
       });
-      if (source.weight !== undefined) clean.weight = source.weight;
-      if (source.randomSeed !== undefined) clean.randomSeed = source.randomSeed;
+    }
+    if (source.weight !== undefined) clean.weight = source.weight;
+    if (source.randomSeed !== undefined) clean.randomSeed = source.randomSeed;
+    if (source.responseOrder !== undefined) clean.responseOrder = source.responseOrder;
+    if (source.afterLastResponse !== undefined) {
+      clean.afterLastResponse = source.afterLastResponse;
     }
     if (source.statusCode !== undefined) clean.statusCode = source.statusCode;
     if (source.delayMs !== undefined) clean.delayMs = source.delayMs;

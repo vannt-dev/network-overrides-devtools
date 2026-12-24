@@ -10,6 +10,8 @@ declare namespace NetworkOverridesShared {
   type ThrottlePreset = 'none' | 'fast3g' | 'slow3g' | 'offline';
   type WsDirection = 'send' | 'receive' | 'both';
   type WsAction = 'replace' | 'substitute' | 'block' | 'delay';
+  type ResponseOrder = 'random' | 'sequence';
+  type AfterLastResponse = 'repeat' | 'restart' | 'passthrough';
   interface OverrideRule {
     pattern: string;
     body: string; // the response body; for mode 'script', the source of the function that returns it
@@ -21,8 +23,10 @@ declare namespace NetworkOverridesShared {
     statusCode?: number; // integer 100–599; body rules only
     responseHeaders?: FetchHeader[]; // extra/override response headers; body rules only
     removeResponseHeaders?: string[]; // body rules: server headers to drop; a trailing * is a prefix
-    responses?: ResponseVariant[]; // text/file body rules: other answers, one picked by weight
-    weight?: number; // with `responses`: the weight of the rule's own answer; undefined = 1
+    responses?: ResponseVariant[]; // text/file body rules: other answers, picked by `responseOrder`
+    weight?: number; // with `responses` or an order: the weight of the rule's own answer; undefined = 1
+    responseOrder?: ResponseOrder; // undefined = 'random'; 'sequence' = by call number, a weight = calls in a row
+    afterLastResponse?: AfterLastResponse; // with 'sequence'; undefined = 'repeat' the last response
     randomSeed?: number; // with `responses`: picks follow a repeatable order from this seed
     requestHeaders?: FetchHeader[]; // extra/override request headers; applied at request stage
     requestQuery?: QueryChange[]; // query parameters set, added or removed before the request is sent
@@ -64,9 +68,9 @@ declare namespace NetworkOverridesShared {
     loop?: boolean; // plays the list until the page closes the stream
     keepOpen?: boolean; // leaves the stream open after the last event; undefined = closed
   }
-  /** One more answer of a rule with weighted random responses; unset fields come from the rule. */
+  /** One more answer of a rule with several responses; unset fields come from the rule. */
   interface ResponseVariant {
-    weight: number; // integer 0–1000; 0 = never picked
+    weight: number; // integer 0–1000; 0 = never given; with an order: how many calls in a row get it
     statusCode?: number;
     body: string; // text, with {{...}} filled in like the rule's own body
     responseHeaders?: FetchHeader[]; // merged over the rule's own response headers

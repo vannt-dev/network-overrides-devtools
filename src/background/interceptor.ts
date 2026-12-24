@@ -38,20 +38,40 @@ namespace NetworkOverridesBackground {
     return TabState.get(tabId)?.variables || {};
   }
 
+  /** How many times a rule was applied: its place in the order its answers follow. */
+  function timesApplied(tabId: number, rule: OverrideRule): number {
+    const hitKey = TabState.ruleHitKey(tabId, rule);
+    return (hitKey !== undefined && TabState.get(tabId)?.ruleHits.get(hitKey)?.count) || 0;
+  }
+
+  /** The next answer of a rule that answers in order; null once it lets requests through. */
+  function nextInOrder(tabId: number, rule: OverrideRule): number | null {
+    return Values.responseInOrder(
+      Values.responseWeights(rule),
+      timesApplied(tabId, rule),
+      rule.afterLastResponse
+    );
+  }
+
+  /** Whether a rule gave its last response and is out of the way until its count is reset. */
+  function isSpent(tabId: number, rule: OverrideRule): boolean {
+    return Values.answersInOrder(rule) && nextInOrder(tabId, rule) === null;
+  }
+
   /**
    * Which answer a rule with several responses gives now: 0 is the rule's own.
-   * With a seed, the pick is the seed's number at the rule's hit count, so
-   * the order goes on when the panel sends the same rules again or the
-   * worker restarts, and starts over when the rule is edited or the counts
+   * In order, or at random with a seed, the pick depends on the rule's hit
+   * count, so the order goes on when the panel sends the same rules again or
+   * the worker restarts, and starts over when the rule is edited or the counts
    * are reset.
    */
-  function chooseResponse(tabId: number, rule: OverrideRule, hitKey: string | undefined): number {
+  function chooseResponse(tabId: number, rule: OverrideRule): number {
     if (!Values.hasResponseVariants(rule)) return 0;
-    let random = Math.random();
-    if (typeof rule.randomSeed === 'number' && Number.isInteger(rule.randomSeed)) {
-      const hits = hitKey === undefined ? 0 : TabState.get(tabId)?.ruleHits.get(hitKey)?.count;
-      random = Values.seededNumber(rule.randomSeed, hits || 0);
-    }
+    if (Values.answersInOrder(rule)) return nextInOrder(tabId, rule) ?? 0;
+    const random =
+      typeof rule.randomSeed === 'number' && Number.isInteger(rule.randomSeed)
+        ? Values.seededNumber(rule.randomSeed, timesApplied(tabId, rule))
+        : Math.random();
     return Values.pickWeighted(Values.responseWeights(rule), random);
   }
 
@@ -77,6 +97,7 @@ namespace NetworkOverridesBackground {
   }
 
   function findOverride(
+    tabId: number,
     request: any,
     overrides: OverrideRule[],
     postData?: string,
@@ -103,9 +124,17 @@ namespace NetworkOverridesBackground {
         Values.rulePattern(test, variables),
         url
       );
-      if (captures !== null) {
-        return { override: test, captures };
+      if (captures === null || isSpent(tabId, test)) continue;
+      // The preflight of a call is not a call: it neither gets a response of a
+      // rule that answers in order nor uses one up.
+      if (
+        Values.answersInOrder(test) &&
+        preflightMethod(request) &&
+        test.method?.toUpperCase() !== 'OPTIONS'
+      ) {
+        return null;
       }
+      return { override: test, captures };
     }
     return null;
   }
@@ -133,6 +162,7 @@ namespace NetworkOverridesBackground {
    * query conditions are checked here, not GraphQL, header or body ones.
    */
   function findPreflightTarget(
+    tabId: number,
     url: string,
     method: string,
     overrides: OverrideRule[],
@@ -143,7 +173,8 @@ namespace NetworkOverridesBackground {
       if (!NetworkOverridesUtils.matchesMethod(rule.method, method)) continue;
       if (!NetworkOverridesUtils.matchesQuery(rule.matchQuery, url)) continue;
       const pattern = Values.rulePattern(rule, variables);
-      if (NetworkOverridesCollection.matchRule(rule, pattern, url) !== null) return rule;
+      if (NetworkOverridesCollection.matchRule(rule, pattern, url) === null) continue;
+      if (!isSpent(tabId, rule)) return rule;
     }
     return null;
   }
@@ -309,8 +340,8 @@ namespace NetworkOverridesBackground {
     const hitKey = TabState.ruleHitKey(tabId, ov);
     const variables = variablesOf(tabId);
     const templates = ov.processTemplates !== false;
-    // A rule with several responses gives one of them, picked by weight.
-    const choice = chooseResponse(tabId, ov, hitKey);
+    // A rule with several responses gives one of them, at random or in order.
+    const choice = chooseResponse(tabId, ov);
     const variant = choice > 0 ? ov.responses?.[choice - 1] || null : null;
 
     function bodyToValidBase64(): string {
@@ -831,6 +862,7 @@ namespace NetworkOverridesBackground {
       try {
         const postData = params.request?.postData || state.recentApis.get(url)?.postData;
         const match = findOverride(
+          tabId,
           params.request,
           state.overrides,
           postData,
@@ -842,7 +874,13 @@ namespace NetworkOverridesBackground {
         const askedMethod = preflightMethod(params.request);
         const optionsRule = match?.override.method?.toUpperCase() === 'OPTIONS';
         if (askedMethod && !optionsRule) {
-          const target = findPreflightTarget(url, askedMethod, state.overrides, state.variables);
+          const target = findPreflightTarget(
+            tabId,
+            url,
+            askedMethod,
+            state.overrides,
+            state.variables
+          );
           if (target && answersAtRequest(target)) {
             answerPreflight(tabId, params, askedMethod, proceed);
             return;
@@ -990,6 +1028,7 @@ namespace NetworkOverridesBackground {
 
       const postData = params.request?.postData || state.recentApis.get(url)?.postData;
       const match = findOverride(
+        tabId,
         params.request,
         state.overrides,
         postData,

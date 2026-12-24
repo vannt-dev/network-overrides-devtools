@@ -118,9 +118,11 @@ namespace NetworkOverridesUi {
     modalRemoveHeaders?: HTMLTextAreaElement;
     modalRemoveHeadersField?: HTMLElement;
     modalResponsesGroup?: HTMLDetailsElement;
+    modalResponseOrder?: HTMLSelectElement;
     modalWeight?: HTMLInputElement;
     modalVariants?: HTMLElement;
     modalAddVariant?: HTMLButtonElement;
+    modalAfterLast?: HTMLSelectElement;
     modalRandomSeed?: HTMLInputElement;
     variablesBtn?: HTMLButtonElement;
     variablesModal?: HTMLDivElement;

@@ -106,7 +106,7 @@ Everything else is in the collapsed **Advanced** section, in groups:
 - **Timing & failure**: **Delay (ms)**, **Simulate a network error** (for the Network error type: the error the page sees), and **Answer without calling the server** (mock response; see [6.6](#66-answer-without-calling-the-server)).
 - **Response headers**: headers to add to the response, and **Headers to remove from the response** (see [6.11](#611-keep-the-real-response-remove-headers)).
 - **Body type: patch & script**: **The response body is** `Text`, `Raw base64`, `Script (JavaScript)`, `Patch the real JSON response` (see [6.7](#67-patch-the-real-json-response)) or `Keep the real response (headers only)` (see [6.11](#611-keep-the-real-response-remove-headers)), and **Fill in {{...}} placeholders**.
-- **Random responses**: more answers for the rule, each with a weight, and a seed for a repeatable order (see [6.12](#612-random-responses-by-weight)).
+- **Several responses**: more answers for the rule, given at random by weight (with a seed for a repeatable order) or in order, one call after the other (see [6.12](#612-several-responses-at-random-or-in-order)).
 - **Change the request**: replace the request body sent to the server, add or replace request headers, and set, add or remove query parameters (see [9.7](#97-request-payload-modification)).
 
 A group that holds a value shows a count on its header, and opens by itself when you edit the rule, so no setting is hidden. Choosing **Network error** opens **Timing & failure** to show the error to simulate.
@@ -357,17 +357,28 @@ A rule can drop headers from a response, for example a `Content-Security-Policy`
 - The extension's marker headers (see [9.12](#912-marker-headers)) are never removed.
 - A response whose body cannot be read, such as a redirect, passes through unchanged and the panel warns you. **Answer without calling the server** is not offered, since the rule needs the real response.
 
-### 6.12. Random responses by weight
+### 6.12. Several responses: at random or in order
 
-A **Mock response** rule (Text or Raw base64 body) can answer with one of several responses, to see how a page copes with a flaky API.
+A **Mock response** rule (Text or Raw base64 body) can answer with one of several responses: at random, to see how a page copes with a flaky API, or in order, to test a retry or a page that polls until a job is done.
 
 1. Write the usual body and status: this is the first response.
-2. Open **Advanced → Random responses**, click **+ Add a response** and fill its **Weight**, **Status** (blank keeps the rule's status), **Body** and **Headers** (`Name: value`, added over the rule's headers).
-3. Set **Weight of the response above** for the first response (blank is 1).
+2. Open **Advanced → Several responses** and choose **Which response a request gets**: **One at random, by weight** or **In order, one call after the other**.
+3. Click **+ Add a response** and fill its **Weight** (in order: **Calls**), **Status** (blank keeps the rule's status), **Body** and **Headers** (`Name: value`, added over the rule's headers).
+4. Set **Weight of the response above** (in order: **Calls the response above answers**) for the first response (blank is 1).
 
-Each request gets one response, picked by weight: weights `80` and `20` give the first one about 8 times in 10. A weight of `0` is never picked. Templates and variables work in every body. The answer carries the header `x-network-overrides-response`, the number of the response it gave (`1` is the rule's own).
+Templates and variables work in every body. The answer carries the header `x-network-overrides-response`, the number of the response it gave (`1` is the rule's own).
+
+**At random**: each request gets one response, picked by weight: weights `80` and `20` give the first one about 8 times in 10. A weight of `0` is never picked.
 
 **Seed (repeatable order)**: blank picks at random. With a number, the picks follow the same order every time, which suits automated tests. The order follows how many times the rule was applied, so it goes on across a browser worker restart; **Reset counts** in the Rules tab, or an edit of the rule, starts it over.
+
+**In order**: the first calls get the rule's own response, the next ones the responses below it, from top to bottom. **Calls** says how many calls in a row get a response (`0` skips it): status `500` for 2 calls, then a response with status `200`, fails twice and then works. **After the last response** says what later calls get:
+
+- **Repeat the last response** (the default).
+- **Start over from the first**.
+- **Let requests through, as if the rule were off**: they go to the next rule that matches, or to the server. The rule then needs no other response: it can answer its first calls and leave the rest alone.
+
+The order follows the applied count of the rule in this tab (see [8.1](#81-view-rules)), for every URL the rule matches. It goes on after a page reload and a browser worker restart. **Reset counts** in the Rules tab, an edit of the rule, or turning interception off starts it over. A call counts when it is answered: of requests sent at the same time, the one the server answers first gets the next response, unless the rule has **Answer without calling the server**. A CORS preflight is not a call.
 
 ### 6.13. CRUD collection (a fake REST API)
 
@@ -501,7 +512,7 @@ Click **Import → Rules file (.json)** in the **Rules** tab and pick a previous
 - Only known rule fields (`pattern`, `mode`, `body`, `redirectUrl`, `method`, `enabled`) are kept from each imported rule; any other properties in the file are dropped.
 - The match conditions `matchQuery`, `matchHeaders` and `matchBody` (see [5.8](#58-query-header-and-body-conditions)) are kept too. Files exported before they existed import unchanged.
 - A patch rule (`"mode": "patch"`, see [6.7](#67-patch-the-real-json-response)) keeps its `patch` list of `{ "op": "set" | "remove", "path": "...", "value": ... }` operations. A file whose patch operations are malformed is rejected like any other invalid file.
-- `removeResponseHeaders` (header names), `"mode": "passthrough"`, and the random responses `responses` (`{ "weight", "statusCode", "body", "responseHeaders" }`), `weight` and `randomSeed` are kept too. Variables are not part of the file: set them again in **Variables** (see [9.14](#914-variables)).
+- `removeResponseHeaders` (header names), `"mode": "passthrough"`, and the settings of several responses, `responses` (`{ "weight", "statusCode", "body", "responseHeaders" }`), `weight`, `randomSeed`, `responseOrder` and `afterLastResponse`, are kept too. Variables are not part of the file: set them again in **Variables** (see [9.14](#914-variables)).
 
 Like Export, Import always operates on the domain currently active in the panel — never all domains at once.
 
@@ -622,7 +633,7 @@ When a request is overridden, the extension adds these response headers:
 
 - `x-network-overrides: true`
 - `x-network-overrides-pattern: <pattern>`
-- `x-network-overrides-response: <n>`, only for a rule with random responses: which response it gave (`1` is the rule's own)
+- `x-network-overrides-response: <n>`, only for a rule with several responses: which response it gave (`1` is the rule's own)
 
 This lets you easily identify overridden requests in the DevTools Network tab.
 
@@ -635,7 +646,7 @@ The interface is in English and Vietnamese. By default it follows the browser's 
 Variables keep a value you use in many rules, such as a host or a token, in one place. Click **Variables** in the **Rules** tab and add `name: value` pairs:
 
 - **This site**: only for the site open in the panel. **Every site**: for all sites. A site value wins over one of the same name for every site.
-- Write `{{name}}` in a URL pattern, a redirect URL, a response or request header value, a response body (Text mode and random responses) or the request body sent to the server. Script rules read them as `request.vars.name`.
+- Write `{{name}}` in a URL pattern, a redirect URL, a response or request header value, a response body (Text mode and several responses) or the request body sent to the server. Script rules read them as `request.vars.name`.
 - A name starts with a letter or `_`, then letters, digits, `_`, `.` or `-`. The names of the built-in placeholders (`now`, `timestamp`, `epoch`, `uuid`) are taken.
 - A `{{name}}` no variable defines is left as written. A value is put in once: a `{{name}}` inside a value is not filled again (in a body, a built-in placeholder inside a value, such as `{{$uuid}}`, still is).
 - Variables are not filled in WebSocket rules, request conditions, patch values or injected JS/CSS.

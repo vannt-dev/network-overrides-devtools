@@ -45,6 +45,18 @@ namespace NetworkOverridesUi {
     return action;
   }
 
+  /** How a rule with several responses chooses one, and what an order ends in. */
+  function describeResponses(rule: OverrideRule): string {
+    const count = (rule.responses?.length || 0) + 1;
+    if (!NetworkOverridesUtils.answersInOrder(rule)) return t('summary_random', String(count));
+    const order = count === 1 ? t('summary_order_one') : t('summary_order_other', count);
+    if (rule.afterLastResponse === 'restart') return `${order}, ${t('summary_order_restart')}`;
+    if (rule.afterLastResponse === 'passthrough') {
+      return `${order}, ${t('summary_order_passthrough')}`;
+    }
+    return order;
+  }
+
   /** What a rule does to the request or its response. */
   function describeOutcome(rule: OverrideRule): string[] {
     if (rule.kind === 'websocket') {
@@ -105,9 +117,7 @@ namespace NetworkOverridesUi {
       else if (rule.fileName) parts.push(t('summary_local_file', rule.fileName));
       else if (rule.mode === 'file') parts.push(t('summary_base64'));
       else if (!status) parts.push(t('summary_mock_body'));
-      if (NetworkOverridesUtils.hasResponseVariants(rule)) {
-        parts.push(t('summary_random', String((rule.responses?.length || 0) + 1)));
-      }
+      if (NetworkOverridesUtils.hasResponseVariants(rule)) parts.push(describeResponses(rule));
       if (
         rule.respondAtRequest &&
         rule.mode !== 'patch' &&

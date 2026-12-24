@@ -177,7 +177,11 @@ namespace NetworkOverridesBackground {
       }
       case 'resetRuleHits': {
         const tabId = Number(msg.tabId);
-        if (!Number.isNaN(tabId)) TabState.resetRuleHits(tabId);
+        if (!Number.isNaN(tabId)) {
+          if (TabState.get(tabId)) TabState.resetRuleHits(tabId);
+          // This message woke the worker: the counts are still in storage.
+          else void ready.then(() => TabState.resetRuleHits(tabId));
+        }
         if (typeof sendResponse === 'function') {
           sendResponse({ type: 'resetRuleHitsResponse', success: true });
         }

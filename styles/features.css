@@ -336,6 +336,12 @@
   font-size: 0.75rem;
   color: #627d98;
 }
+/* One of two wordings of a hint: not a label, as other spans in a field are. */
+.modal-field-hint span[data-order] {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
 .modal-check-field .type-radio {
   justify-content: flex-start;
   padding: 4px 0;
@@ -421,7 +427,7 @@
   background: #e8f3ff;
 }
 
-/* Rule editor: the other responses of a rule with random responses. */
+/* Rule editor: the other responses of a rule with several responses. */
 .modal-variants {
   display: flex;
   flex-direction: column;

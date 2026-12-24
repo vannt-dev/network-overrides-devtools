@@ -1049,20 +1049,65 @@
   "summary_random": {
     "message": "ngẫu nhiên: $1 response"
   },
+  "summary_order_one": {
+    "message": "theo thứ tự: 1 response"
+  },
+  "summary_order_other": {
+    "message": "theo thứ tự: $1 response"
+  },
+  "summary_order_restart": {
+    "message": "rồi bắt đầu lại"
+  },
+  "summary_order_passthrough": {
+    "message": "rồi cho request đi qua"
+  },
   "toast_headers_rule_skipped": {
     "message": "Rule \"$1\": $2"
   },
   "group_responses": {
-    "message": "Response ngẫu nhiên"
+    "message": "Nhiều response"
   },
   "responses_help": {
     "message": "Mỗi request nhận một trong các response, chọn theo trọng số: trọng số 80 và 20 cho response đầu 8 lần trên 10."
+  },
+  "field_response_order": {
+    "message": "Request nhận response nào"
+  },
+  "response_order_random": {
+    "message": "Ngẫu nhiên, theo trọng số"
+  },
+  "response_order_sequence": {
+    "message": "Theo thứ tự, từng lần gọi một"
+  },
+  "responses_order_help": {
+    "message": "Các lần gọi đầu nhận response ở trên, các lần sau nhận lần lượt các response bên dưới từ trên xuống: 500, 500 rồi 200 để thử việc gọi lại (retry)."
   },
   "field_weight": {
     "message": "Trọng số của response ở trên"
   },
   "field_weight_hint": {
     "message": "Để trống là 1. Trọng số 0 thì không bao giờ được chọn."
+  },
+  "field_calls": {
+    "message": "Số lần gọi nhận response ở trên"
+  },
+  "field_calls_hint": {
+    "message": "Để trống là 1. 0 thì bỏ qua."
+  },
+  "field_after_last": {
+    "message": "Sau response cuối"
+  },
+  "after_last_repeat": {
+    "message": "Lặp lại response cuối"
+  },
+  "after_last_restart": {
+    "message": "Bắt đầu lại từ response đầu"
+  },
+  "after_last_passthrough": {
+    "message": "Cho request đi qua, như khi rule tắt"
+  },
+  "field_after_last_hint": {
+    "message": "Đặt lại số đếm ở tab Rule, hoặc sửa rule, sẽ bắt đầu lại thứ tự. Tải lại trang thì không."
   },
   "field_random_seed": {
     "message": "Seed (thứ tự lặp lại được)"
@@ -1078,6 +1123,9 @@
   },
   "variant_weight": {
     "message": "Trọng số"
+  },
+  "variant_calls": {
+    "message": "Số lần gọi"
   },
   "variant_status": {
     "message": "Status"
@@ -1102,6 +1150,12 @@
   },
   "error_variant_weights_zero": {
     "message": "Cần ít nhất một response có trọng số lớn hơn 0."
+  },
+  "error_variant_calls": {
+    "message": "Số lần gọi của một response phải là số nguyên từ 0 đến $1."
+  },
+  "error_variant_calls_zero": {
+    "message": "Cần ít nhất một response có từ một lần gọi trở lên."
   },
   "error_random_seed": {
     "message": "Seed phải là số nguyên từ 0 đến 4294967295."

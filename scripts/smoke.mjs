@@ -47,6 +47,16 @@ const server = http.createServer((req, res) => {
     res.end('{"real":true}');
     return;
   }
+  if (req.url.startsWith('/api/retry')) {
+    // Readable from another origin, preflight included, for the in-order rules.
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, PUT',
+    });
+    res.end('{"real":true}');
+    return;
+  }
   if (req.url.startsWith('/qp/')) {
     // Says which query string reached the server, for the query change rules.
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -1032,6 +1042,67 @@ return {
   );
   await popup.screenshot({ path: path.join(WORK_DIR, '3i-headers-vars-weighted.png') });
 
+  // Responses in order: 500 twice, 200, then the real server; Reset counts
+  // starts over. The rule matches both origins, and a cross-origin PUT brings
+  // a preflight, which must not use up a response.
+  await openNewRule('api/retry', 'body');
+  await popup.fill('#modal-body', '{"down":true}');
+  await popup.fill('#modal-status', '500');
+  await openEditorGroup(popup, 'modal-group-responses');
+  await popup.selectOption('#modal-response-order', 'sequence');
+  await popup.fill('#modal-weight', '2');
+  await popup.click('#modal-add-variant');
+  await popup.fill('#modal-variants .variant-status', '200');
+  await popup.fill('#modal-variants .variant-body', '{"up":true}');
+  await popup.selectOption('#modal-after-last', 'passthrough');
+  await popup.locator('#modal-response-order').scrollIntoViewIfNeeded();
+  await popup.screenshot({ path: path.join(WORK_DIR, '3i-responses-in-order.png') });
+  await saveRule();
+  const retryCalls = (count, method = 'GET', host = '127.0.0.1') =>
+    site.evaluate(
+      async ([url, count, method]) => {
+        const seen = [];
+        for (let i = 0; i < count; i++) {
+          const signal = AbortSignal.timeout(10000);
+          const answer = await fetch(url, { method, signal }).then(
+            async response => `${response.status} ${await response.text()}`,
+            String
+          );
+          seen.push(answer);
+        }
+        return seen;
+      },
+      [`http://${host}:${PORT}/api/retry`, count, method]
+    );
+  async function resetCounts() {
+    await popup.click('button.tab-btn[data-tab="overrides"]');
+    await popup.click('#reset-rule-hits-btn');
+    await popup.waitForTimeout(300);
+    await popup.click('button.tab-btn[data-tab="other"]');
+  }
+  const DOWN = '500 {"down":true}';
+  const UP = '200 {"up":true}';
+  const REAL = '200 {"real":true}';
+  const inOrder = await retryCalls(5);
+  report(
+    'responses in order: 500, 500, 200, then requests reach the server',
+    JSON.stringify(inOrder) === JSON.stringify([DOWN, DOWN, UP, REAL, REAL]),
+    JSON.stringify(inOrder)
+  );
+  await resetCounts();
+  // From a page the server sent: Chrome holds the calls to another local
+  // address back when the page itself was served by a rule, as this one was.
+  await site.goto(`http://127.0.0.1:${PORT}/`);
+  const crossOrigin = await retryCalls(4, 'PUT', 'localhost');
+  report(
+    'Reset counts starts the order over, and a cross-origin preflight uses up no response',
+    JSON.stringify(crossOrigin) === JSON.stringify([DOWN, DOWN, UP, REAL]),
+    JSON.stringify(crossOrigin)
+  );
+  // One call now; the worker restart below must go on with the second.
+  await resetCounts();
+  const beforeRestart = await retryCalls(1);
+
   // ---- 3j. event streams: pasted text/event-stream events reach EventSource
   // and a fetch() reader in order and spaced in time, the server never called.
   // Gaps are checked as lower bounds only: a slow CI machine adds time.
@@ -1138,6 +1209,12 @@ return {
       'after worker restart the override still applies (rehydrate + re-attach)',
       afterRestart === '{"mocked":true}',
       afterRestart
+    );
+    const retryAfter = await retryCalls(3);
+    report(
+      'after worker restart the responses in order go on where they were',
+      JSON.stringify([...beforeRestart, ...retryAfter]) === JSON.stringify([DOWN, DOWN, UP, REAL]),
+      JSON.stringify({ beforeRestart, retryAfter })
     );
     const bigAfter = await fetchBig();
     report(

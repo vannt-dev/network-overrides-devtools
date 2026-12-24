@@ -345,7 +345,7 @@ namespace NetworkOverridesUi {
         }
         removeResponseHeaders = removed.names;
       }
-      let variants: ReturnType<typeof readResponseVariants> = { responses: [] };
+      let variants: ReturnType<typeof readResponseVariants> = { responses: [], settings: {} };
       if (overrideType === 'body' && (mode === 'text' || mode === 'file')) {
         variants = readResponseVariants(elements);
         if ('error' in variants) {
@@ -405,11 +405,8 @@ namespace NetworkOverridesUi {
         rule.respondAtRequest = true;
       }
       if (removeResponseHeaders.length > 0) rule.removeResponseHeaders = removeResponseHeaders;
-      if ('responses' in variants && variants.responses.length > 0) {
-        rule.responses = variants.responses;
-        if (variants.weight !== undefined) rule.weight = variants.weight;
-        if (variants.randomSeed !== undefined) rule.randomSeed = variants.randomSeed;
-      }
+      if (variants.responses.length > 0) rule.responses = variants.responses;
+      Object.assign(rule, variants.settings);
       if (elements.modalGlobalRule?.checked) {
         rule.isGlobal = true;
       }

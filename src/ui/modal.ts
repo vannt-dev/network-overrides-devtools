@@ -332,7 +332,9 @@ namespace NetworkOverridesUi {
           ? countHeaderLines(elements.modalHeaders?.value)
           : 0;
     const responses =
-      type === 'body' && (mode === 'text' || mode === 'file') ? countResponseVariants(elements) : 0;
+      type === 'body' && (mode === 'text' || mode === 'file')
+        ? countResponseVariants(elements) + (responsesInOrder(elements) ? 1 : 0)
+        : 0;
     const templatesOff =
       isShown(elements.modalBodyFields) &&
       isShown(fieldOf(elements.modalProcessTemplates)) &&

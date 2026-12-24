@@ -166,18 +166,28 @@ namespace NetworkOverridesUtils {
     return headers.filter(header => !headerNameListed(header.name, names));
   }
 
-  // ---- weighted random responses ----------------------------------------------
+  // ---- several responses: random by weight, or in order --------------------------
 
   export const MAX_RESPONSE_WEIGHT = 1000;
   export const MAX_RANDOM_SEED = 0xffffffff;
 
-  /** Whether a rule answers with one of several responses. */
+  /** Whether a rule chooses its answer per call: at random by weight, or in order. */
   export function hasResponseVariants(rule: OverrideRule): boolean {
+    const answersWithBody =
+      (rule.mode === 'text' || rule.mode === 'file') &&
+      (rule.kind === undefined || rule.kind === 'http') &&
+      !rule.failReason &&
+      !rule.redirectUrl;
     return (
-      Array.isArray(rule.responses) &&
-      rule.responses.length > 0 &&
-      (rule.mode === 'text' || rule.mode === 'file')
+      answersWithBody &&
+      (rule.responseOrder === 'sequence' ||
+        (Array.isArray(rule.responses) && rule.responses.length > 0))
     );
+  }
+
+  /** Whether a rule gives its responses one call after the other instead of at random. */
+  export function answersInOrder(rule: OverrideRule): boolean {
+    return rule.responseOrder === 'sequence' && hasResponseVariants(rule);
   }
 
   /** The weight of each answer: the rule's own first, then its other responses. */
@@ -197,13 +207,36 @@ namespace NetworkOverridesUtils {
   export function pickWeighted(weights: number[], random: number): number {
     const total = weights.reduce((sum, weight) => sum + (weight > 0 ? weight : 0), 0);
     if (total <= 0) return 0;
-    let target = Math.min(Math.max(random, 0), 0.999999999) * total;
+    return indexAt(weights, Math.min(Math.max(random, 0), 0.999999999) * total);
+  }
+
+  /** The index whose share holds `target`, the shares being as large as the weights and end to end. */
+  function indexAt(weights: number[], target: number): number {
     for (let index = 0; index < weights.length; index++) {
       const weight = weights[index] > 0 ? weights[index] : 0;
       if (target < weight) return index;
       target -= weight;
     }
     return weights.length - 1;
+  }
+
+  /**
+   * The index of the response a rule that answers in order gives next, when it
+   * gave `given` answers so far: each index gets as many calls in a row as its
+   * weight. After the last one it stays there, starts over, or, for a rule that
+   * lets requests through, there is none: null. With every weight 0 the first
+   * one is used.
+   */
+  export function responseInOrder(
+    weights: number[],
+    given: number,
+    afterLast: NetworkOverridesShared.AfterLastResponse = 'repeat'
+  ): number | null {
+    const total = weights.reduce((sum, weight) => sum + (weight > 0 ? weight : 0), 0);
+    if (total <= 0) return 0;
+    if (given < total) return indexAt(weights, given);
+    if (afterLast === 'passthrough') return null;
+    return indexAt(weights, afterLast === 'restart' ? given % total : total - 1);
   }
 
   /**

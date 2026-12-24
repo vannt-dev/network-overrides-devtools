@@ -106,7 +106,7 @@ Các tùy chọn còn lại nằm trong mục **Advanced** (mặc định thu g�
 - **Timing & failure**: **Delay (ms)**, **Simulate a network error** (với loại Network error: lỗi mà trang nhận được), và **Answer without calling the server** (mock response; xem mục 6.6).
 - **Response headers**: header thêm vào response, và **Header cần bỏ khỏi response** (xem mục 6.11).
 - **Body type: patch & script**: **The response body is** `Text`, `Raw base64`, `Script (JavaScript)`, `Patch the real JSON response` (xem mục 6.7) hoặc `Keep the real response (headers only)` (xem mục 6.11), và **Fill in {{...}} placeholders**.
-- **Response ngẫu nhiên** (Random responses): thêm các response khác cho rule, mỗi cái có trọng số, và seed để thứ tự lặp lại được (xem mục 6.12).
+- **Nhiều response** (Several responses): thêm các response khác cho rule, trả ngẫu nhiên theo trọng số (có seed để thứ tự lặp lại được) hoặc theo thứ tự, từng lần gọi một (xem mục 6.12).
 - **Change the request**: thay body của request gửi lên server, thêm hoặc thay request header, và đặt, thêm hoặc bỏ tham số query (xem mục 9.7).
 
 Nhóm nào đang có giá trị sẽ hiện số lượng trên tiêu đề và tự mở ra khi bạn sửa rule, nên không có thiết lập nào bị ẩn. Chọn **Network error** sẽ mở nhóm **Timing & failure** để hiện lỗi cần giả lập.
@@ -357,17 +357,28 @@ Rule có thể bỏ header khỏi response, ví dụ `Content-Security-Policy` �
 - Header đánh dấu của extension (xem mục 9.12) không bao giờ bị bỏ.
 - Response không đọc được body, như redirect, được cho đi qua không đổi và panel sẽ cảnh báo. Không có tùy chọn **Answer without calling the server**, vì rule cần response thật.
 
-### 6.12. Response ngẫu nhiên theo trọng số
+### 6.12. Nhiều response: ngẫu nhiên hoặc theo thứ tự
 
-Rule **Mock response** (body Text hoặc Raw base64) có thể trả về một trong nhiều response, để xem trang xử lý thế nào khi API chập chờn.
+Rule **Mock response** (body Text hoặc Raw base64) có thể trả về một trong nhiều response: ngẫu nhiên, để xem trang xử lý thế nào khi API chập chờn, hoặc theo thứ tự, để thử việc gọi lại (retry) hay trang hỏi liên tục đến khi một việc chạy xong.
 
 1. Viết body và status như thường: đây là response thứ nhất.
-2. Mở **Advanced → Response ngẫu nhiên**, bấm **+ Thêm response** và điền **Trọng số**, **Status** (để trống thì dùng status của rule), **Body** và **Header** (`Tên: giá trị`, thêm đè lên header của rule).
-3. Đặt **Trọng số của response ở trên** cho response thứ nhất (để trống là 1).
+2. Mở **Advanced → Nhiều response** và chọn **Request nhận response nào**: **Ngẫu nhiên, theo trọng số** hoặc **Theo thứ tự, từng lần gọi một**.
+3. Bấm **+ Thêm response** và điền **Trọng số** (theo thứ tự: **Số lần gọi**), **Status** (để trống thì dùng status của rule), **Body** và **Header** (`Tên: giá trị`, thêm đè lên header của rule).
+4. Đặt **Trọng số của response ở trên** (theo thứ tự: **Số lần gọi nhận response ở trên**) cho response thứ nhất (để trống là 1).
 
-Mỗi request nhận một response, chọn theo trọng số: trọng số `80` và `20` cho response đầu khoảng 8 lần trên 10. Trọng số `0` không bao giờ được chọn. Template và biến dùng được trong mọi body. Response kèm header `x-network-overrides-response`, là số thứ tự của response đã trả (`1` là response của chính rule).
+Template và biến dùng được trong mọi body. Response kèm header `x-network-overrides-response`, là số thứ tự của response đã trả (`1` là response của chính rule).
+
+**Ngẫu nhiên**: mỗi request nhận một response, chọn theo trọng số: trọng số `80` và `20` cho response đầu khoảng 8 lần trên 10. Trọng số `0` không bao giờ được chọn.
 
 **Seed (thứ tự lặp lại được)**: để trống thì chọn ngẫu nhiên. Có một số thì các lần chọn theo cùng một thứ tự mỗi lần, hợp cho test tự động. Thứ tự đi theo số lần rule đã được áp dụng, nên vẫn tiếp tục khi worker của trình duyệt khởi động lại; **Đặt lại số đếm** (Reset counts) trong tab Rules, hoặc sửa rule, sẽ bắt đầu lại từ đầu.
+
+**Theo thứ tự**: các lần gọi đầu nhận response của chính rule, các lần sau nhận lần lượt các response bên dưới, từ trên xuống. **Số lần gọi** là số lần gọi liên tiếp nhận một response (`0` thì bỏ qua): status `500` cho 2 lần gọi, rồi một response có status `200`, sẽ lỗi hai lần rồi chạy được. **Sau response cuối** chọn các lần gọi tiếp theo nhận gì:
+
+- **Lặp lại response cuối** (mặc định).
+- **Bắt đầu lại từ response đầu**.
+- **Cho request đi qua, như khi rule tắt**: request tới rule khớp tiếp theo, hoặc tới server. Khi đó rule không cần thêm response nào: nó có thể chỉ trả lời các lần gọi đầu và để yên các lần sau.
+
+Thứ tự đi theo số lần áp dụng của rule trong tab này (xem mục 8.1), tính chung mọi URL mà rule khớp. Nó vẫn tiếp tục sau khi tải lại trang và khi worker của trình duyệt khởi động lại. **Đặt lại số đếm** (Reset counts) trong tab Rules, sửa rule, hoặc tắt chặn request sẽ bắt đầu lại từ đầu. Một lần gọi được tính khi nó được trả lời: trong các request gửi cùng lúc, request được server trả lời trước nhận response kế tiếp, trừ khi rule bật **Answer without calling the server**. CORS preflight không phải là một lần gọi.
 
 ### 6.13. CRUD collection (REST API giả)
 
@@ -501,7 +512,7 @@ Click **Import → Rules file (.json)** trong tab **Rules** và chọn một fil
 - Chỉ các field hợp lệ của rule (`pattern`, `mode`, `body`, `redirectUrl`, `method`, `enabled`) được giữ lại từ mỗi rule import; các property khác trong file sẽ bị bỏ qua.
 - Các điều kiện `matchQuery`, `matchHeaders` và `matchBody` (xem mục 5.8) cũng được giữ lại. File export từ trước khi có các field này vẫn import bình thường.
 - Rule patch (`"mode": "patch"`, xem mục 6.7) giữ danh sách `patch` gồm các thao tác `{ "op": "set" | "remove", "path": "...", "value": ... }`. File có thao tác patch sai định dạng bị từ chối như mọi file không hợp lệ khác.
-- `removeResponseHeaders` (tên header), `"mode": "passthrough"`, và response ngẫu nhiên `responses` (`{ "weight", "statusCode", "body", "responseHeaders" }`), `weight`, `randomSeed` cũng được giữ. Biến không nằm trong file: đặt lại trong **Biến** (xem mục 9.14).
+- `removeResponseHeaders` (tên header), `"mode": "passthrough"`, và các thiết lập của nhiều response, `responses` (`{ "weight", "statusCode", "body", "responseHeaders" }`), `weight`, `randomSeed`, `responseOrder`, `afterLastResponse`, cũng được giữ. Biến không nằm trong file: đặt lại trong **Biến** (xem mục 9.14).
 
 Giống Export, Import luôn thao tác trên domain đang active trong panel — không bao giờ áp dụng cho tất cả domain cùng lúc.
 
@@ -627,7 +638,7 @@ Khi một request bị ghi đè, extension thêm các header sau vào response:
 
 - `x-network-overrides: true`
 - `x-network-overrides-pattern: <pattern>`
-- `x-network-overrides-response: <n>`, chỉ với rule có response ngẫu nhiên: response nào đã được trả (`1` là response của chính rule)
+- `x-network-overrides-response: <n>`, chỉ với rule có nhiều response: response nào đã được trả (`1` là response của chính rule)
 
 Điều này giúp bạn dễ dàng nhận biết request nào đã bị can thiệp ngay trong Network tab của DevTools.
 
@@ -640,7 +651,7 @@ Giao diện có tiếng Anh và tiếng Việt. Mặc định extension dùng ng
 Biến giữ ở một chỗ một giá trị bạn dùng trong nhiều rule, như host hay token. Bấm **Biến** trong tab **Rules** và thêm các cặp `tên: giá trị`:
 
 - **Site này**: chỉ cho site đang mở trong panel. **Mọi site**: cho tất cả site. Giá trị của site thắng giá trị cùng tên dùng cho mọi site.
-- Viết `{{name}}` trong URL pattern, URL redirect, giá trị header của response hoặc request, body response (chế độ Text và response ngẫu nhiên) hoặc body request gửi lên server. Rule script đọc chúng qua `request.vars.name`.
+- Viết `{{name}}` trong URL pattern, URL redirect, giá trị header của response hoặc request, body response (chế độ Text và nhiều response) hoặc body request gửi lên server. Rule script đọc chúng qua `request.vars.name`.
 - Tên bắt đầu bằng chữ cái hoặc `_`, sau đó là chữ, số, `_`, `.` hoặc `-`. Tên của các placeholder có sẵn (`now`, `timestamp`, `epoch`, `uuid`) không dùng được.
 - `{{name}}` mà không biến nào định nghĩa thì giữ nguyên như đã viết. Giá trị được thay vào một lần: `{{name}}` bên trong giá trị không được thay tiếp (trong body, placeholder có sẵn bên trong giá trị, như `{{$uuid}}`, vẫn được điền).
 - Biến không được thay trong rule WebSocket, điều kiện của request, giá trị patch hay JS/CSS được chèn.

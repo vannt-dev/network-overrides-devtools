@@ -3,10 +3,16 @@
 /// <reference path="./primitives.ts" />
 /// <reference path="./headers-editor.ts" />
 
-// The "Random responses" group of the rule editor: more answers for a body
-// rule, each with a weight, and an optional seed for a repeatable order.
+// The "Several responses" group of the rule editor: more answers for a body
+// rule, given at random by weight (with an optional seed for a repeatable
+// order) or in order, one call after the other.
 namespace NetworkOverridesUi {
   type ResponseVariant = NetworkOverridesShared.ResponseVariant;
+  /** What the group adds to a rule besides `responses`. */
+  type ResponseSettings = Pick<
+    OverrideRule,
+    'weight' | 'randomSeed' | 'responseOrder' | 'afterLastResponse'
+  >;
 
   function variantRows(elements: Elements): HTMLElement[] {
     return Array.from(elements.modalVariants?.querySelectorAll<HTMLElement>('.variant-row') || []);
@@ -17,12 +23,40 @@ namespace NetworkOverridesUi {
     return variantRows(elements).length;
   }
 
+  /** Whether the editor's responses are given in order, not at random. */
+  export function responsesInOrder(elements: Elements): boolean {
+    return elements.modalResponseOrder?.value === 'sequence';
+  }
+
+  /** Shows the fields and wordings (`data-order`) of the chosen order only. */
+  function syncResponseOrder(elements: Elements): void {
+    const order = responsesInOrder(elements) ? 'sequence' : 'random';
+    elements.modalResponseOrder
+      ?.closest('#modal-responses-fields')
+      ?.querySelectorAll<HTMLElement>('[data-order]')
+      .forEach(element => {
+        element.style.display = element.dataset.order === order ? '' : 'none';
+      });
+  }
+
   function labelled(text: string, control: HTMLElement): HTMLLabelElement {
     const label = document.createElement('label');
     label.className = 'variant-field';
     const span = document.createElement('span');
     span.textContent = text;
     label.append(span, control);
+    return label;
+  }
+
+  /** The number of a response: its weight, or how many calls in a row it answers. */
+  function weightField(control: HTMLElement): HTMLLabelElement {
+    const label = labelled(t('variant_weight'), control);
+    const weight = label.firstElementChild as HTMLElement;
+    weight.dataset.order = 'random';
+    const calls = document.createElement('span');
+    calls.textContent = t('variant_calls');
+    calls.dataset.order = 'sequence';
+    weight.after(calls);
     return label;
   }
 
@@ -42,7 +76,6 @@ namespace NetworkOverridesUi {
       className: 'variant-weight',
       type: 'number',
       value: variant && typeof variant.weight === 'number' ? String(variant.weight) : '1',
-      ariaLabel: t('variant_weight'),
     });
     weight.min = '0';
     weight.max = String(NetworkOverridesUtils.MAX_RESPONSE_WEIGHT);
@@ -66,11 +99,7 @@ namespace NetworkOverridesUi {
       row.remove();
       syncAdvancedGroups(elements);
     });
-    head.append(
-      labelled(t('variant_weight'), weight),
-      labelled(t('variant_status'), status),
-      remove
-    );
+    head.append(weightField(weight), labelled(t('variant_status'), status), remove);
 
     const body = document.createElement('textarea');
     body.className = 'variant-body ui-control';
@@ -88,6 +117,7 @@ namespace NetworkOverridesUi {
 
     row.append(head, labelled(t('variant_body'), body), labelled(t('variant_headers'), headers));
     container.appendChild(row);
+    syncResponseOrder(elements);
     return row;
   }
 
@@ -95,9 +125,16 @@ namespace NetworkOverridesUi {
   export function prefillResponseVariants(elements: Elements, rule: OverrideRule | null): void {
     elements.modalVariants?.replaceChildren();
     for (const variant of rule?.responses || []) addResponseVariantRow(elements, variant);
+    const inOrder = !!rule && NetworkOverridesUtils.answersInOrder(rule);
+    if (elements.modalResponseOrder) {
+      elements.modalResponseOrder.value = inOrder ? 'sequence' : 'random';
+    }
+    if (elements.modalAfterLast) {
+      elements.modalAfterLast.value = (inOrder && rule.afterLastResponse) || 'repeat';
+    }
     if (elements.modalWeight) {
       elements.modalWeight.value =
-        rule && typeof rule.weight === 'number' && rule.responses?.length
+        rule && typeof rule.weight === 'number' && NetworkOverridesUtils.hasResponseVariants(rule)
           ? String(rule.weight)
           : '';
     }
@@ -105,6 +142,7 @@ namespace NetworkOverridesUi {
       elements.modalRandomSeed.value =
         rule && typeof rule.randomSeed === 'number' ? String(rule.randomSeed) : '';
     }
+    syncResponseOrder(elements);
   }
 
   function wholeNumber(text: string, min: number, max: number): number | null {
@@ -115,14 +153,19 @@ namespace NetworkOverridesUi {
 
   /**
    * The other responses the editor holds, with the weight of the rule's own
-   * answer and the seed, or the field that is wrong.
+   * answer and how one is chosen, or the field that is wrong.
    */
   export function readResponseVariants(
     elements: Elements
   ):
-    | { responses: ResponseVariant[]; weight?: number; randomSeed?: number }
+    | { responses: ResponseVariant[]; settings: ResponseSettings }
     | { error: string; field: HTMLElement } {
+    const inOrder = responsesInOrder(elements);
     const maxWeight = NetworkOverridesUtils.MAX_RESPONSE_WEIGHT;
+    const weightError = () =>
+      inOrder
+        ? t('error_variant_calls', String(maxWeight))
+        : t('error_variant_weight', String(maxWeight));
     const responses: ResponseVariant[] = [];
     for (const row of variantRows(elements)) {
       const weightInput = row.querySelector('.variant-weight') as HTMLInputElement;
@@ -130,9 +173,7 @@ namespace NetworkOverridesUi {
       const bodyInput = row.querySelector('.variant-body') as HTMLTextAreaElement;
       const headersInput = row.querySelector('.variant-headers') as HTMLTextAreaElement;
       const weight = wholeNumber(weightInput.value.trim(), 0, maxWeight);
-      if (weight === null) {
-        return { error: t('error_variant_weight', String(maxWeight)), field: weightInput };
-      }
+      if (weight === null) return { error: weightError(), field: weightInput };
       const variant: ResponseVariant = { weight, body: bodyInput.value };
       const statusText = statusInput.value.trim();
       if (statusText) {
@@ -147,30 +188,35 @@ namespace NetworkOverridesUi {
       if (headers.length > 0) variant.responseHeaders = headers;
       responses.push(variant);
     }
-    const result: { responses: ResponseVariant[]; weight?: number; randomSeed?: number } = {
-      responses,
-    };
-    if (responses.length === 0) return result;
+    const settings: ResponseSettings = {};
+    // In order, the rule's own answer alone is a setting too: a few calls get
+    // it and the next ones reach the server.
+    if (responses.length === 0 && !inOrder) return { responses, settings };
 
     const weightText = elements.modalWeight?.value.trim() || '';
     if (weightText) {
       const weight = wholeNumber(weightText, 0, maxWeight);
       if (weight === null) {
-        return {
-          error: t('error_variant_weight', String(maxWeight)),
-          field: elements.modalWeight as HTMLElement,
-        };
+        return { error: weightError(), field: elements.modalWeight as HTMLElement };
       }
-      result.weight = weight;
+      settings.weight = weight;
     }
     const total =
-      (result.weight === undefined ? 1 : result.weight) +
+      (settings.weight === undefined ? 1 : settings.weight) +
       responses.reduce((sum, variant) => sum + variant.weight, 0);
     if (total <= 0) {
       return {
-        error: t('error_variant_weights_zero'),
+        error: inOrder ? t('error_variant_calls_zero') : t('error_variant_weights_zero'),
         field: (elements.modalWeight || elements.modalVariants) as HTMLElement,
       };
+    }
+    if (inOrder) {
+      settings.responseOrder = 'sequence';
+      const afterLast = elements.modalAfterLast?.value;
+      if (afterLast === 'restart' || afterLast === 'passthrough') {
+        settings.afterLastResponse = afterLast;
+      }
+      return { responses, settings };
     }
     const seedText = elements.modalRandomSeed?.value.trim() || '';
     if (seedText) {
@@ -178,13 +224,14 @@ namespace NetworkOverridesUi {
       if (seed === null) {
         return { error: t('error_random_seed'), field: elements.modalRandomSeed as HTMLElement };
       }
-      result.randomSeed = seed;
+      settings.randomSeed = seed;
     }
-    return result;
+    return { responses, settings };
   }
 
-  /** Wires the "Add a response" button. */
+  /** Wires the order picker and the "Add a response" button. */
   export function bindResponseVariants(elements: Elements): void {
+    elements.modalResponseOrder?.addEventListener('change', () => syncResponseOrder(elements));
     elements.modalAddVariant?.addEventListener('click', () => {
       const row = addResponseVariantRow(elements, null);
       (row?.querySelector('.variant-body') as HTMLTextAreaElement | null)?.focus();

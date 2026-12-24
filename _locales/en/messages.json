@@ -1049,20 +1049,65 @@
   "summary_random": {
     "message": "random: $1 responses"
   },
+  "summary_order_one": {
+    "message": "in order: 1 response"
+  },
+  "summary_order_other": {
+    "message": "in order: $1 responses"
+  },
+  "summary_order_restart": {
+    "message": "then starts over"
+  },
+  "summary_order_passthrough": {
+    "message": "then lets requests through"
+  },
   "toast_headers_rule_skipped": {
     "message": "Rule \"$1\": $2"
   },
   "group_responses": {
-    "message": "Random responses"
+    "message": "Several responses"
   },
   "responses_help": {
     "message": "Each request gets one of the responses, picked by weight: weights 80 and 20 give the first one 8 times in 10."
+  },
+  "field_response_order": {
+    "message": "Which response a request gets"
+  },
+  "response_order_random": {
+    "message": "One at random, by weight"
+  },
+  "response_order_sequence": {
+    "message": "In order, one call after the other"
+  },
+  "responses_order_help": {
+    "message": "The first calls get the response above, the next ones the responses below from top to bottom: 500, 500, then 200 tests a retry."
   },
   "field_weight": {
     "message": "Weight of the response above"
   },
   "field_weight_hint": {
     "message": "Blank is 1. A weight of 0 is never picked."
+  },
+  "field_calls": {
+    "message": "Calls the response above answers"
+  },
+  "field_calls_hint": {
+    "message": "Blank is 1. 0 skips it."
+  },
+  "field_after_last": {
+    "message": "After the last response"
+  },
+  "after_last_repeat": {
+    "message": "Repeat the last response"
+  },
+  "after_last_restart": {
+    "message": "Start over from the first"
+  },
+  "after_last_passthrough": {
+    "message": "Let requests through, as if the rule were off"
+  },
+  "field_after_last_hint": {
+    "message": "Reset counts in the Rules tab, or an edit of the rule, starts the order over. Reloading the page does not."
   },
   "field_random_seed": {
     "message": "Seed (repeatable order)"
@@ -1078,6 +1123,9 @@
   },
   "variant_weight": {
     "message": "Weight"
+  },
+  "variant_calls": {
+    "message": "Calls"
   },
   "variant_status": {
     "message": "Status"
@@ -1102,6 +1150,12 @@
   },
   "error_variant_weights_zero": {
     "message": "At least one response needs a weight above 0."
+  },
+  "error_variant_calls": {
+    "message": "The calls of a response must be a whole number from 0 to $1."
+  },
+  "error_variant_calls_zero": {
+    "message": "At least one response needs at least one call."
   },
   "error_random_seed": {
     "message": "The seed must be a whole number from 0 to 4294967295."

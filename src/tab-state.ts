@@ -332,6 +332,24 @@ namespace NetworkOverridesTabState {
     } catch {}
   }
 
+  /** Adds the counts of a stored snapshot to those the tab has. */
+  function addStoredRuleHits(state: TabState, stored: unknown): void {
+    if (!stored || typeof stored !== 'object') return;
+    for (const [key, hit] of Object.entries(stored as Record<string, any>)) {
+      if (!hit || typeof hit.count !== 'number' || typeof hit.lastAt !== 'number') continue;
+      const newer = state.ruleHits.get(key);
+      if (newer) {
+        newer.count += hit.count;
+        continue;
+      }
+      state.ruleHits.set(key, {
+        count: hit.count,
+        lastAt: hit.lastAt,
+        lastUrl: typeof hit.lastUrl === 'string' ? hit.lastUrl : undefined,
+      });
+    }
+  }
+
   export async function rehydrate(): Promise<number[]> {
     let all: Record<string, any>;
     try {
@@ -349,8 +367,14 @@ namespace NetworkOverridesTabState {
         continue;
       }
       // Events may already have rebuilt fresher state before rehydrate ran;
-      // never clobber in-memory state with the stored snapshot.
-      if (states.has(tabId)) continue;
+      // never clobber in-memory state with the stored snapshot. Only the
+      // counts of before are added, so a rule that answers in order goes on
+      // where it was when it is an open panel that wakes the worker.
+      if (states.has(tabId)) {
+        addStoredRuleHits(ensure(tabId), raw.ruleHits);
+        broadcastRuleHits(tabId);
+        continue;
+      }
       let tabExists: boolean;
       try {
         const tab = await chrome.tabs.get(tabId);
@@ -381,16 +405,7 @@ namespace NetworkOverridesTabState {
           totalFailed: typeof raw.stats.totalFailed === 'number' ? raw.stats.totalFailed : 0,
         };
       }
-      if (raw.ruleHits && typeof raw.ruleHits === 'object') {
-        for (const [key, hit] of Object.entries(raw.ruleHits as Record<string, any>)) {
-          if (!hit || typeof hit.count !== 'number' || typeof hit.lastAt !== 'number') continue;
-          state.ruleHits.set(key, {
-            count: hit.count,
-            lastAt: hit.lastAt,
-            lastUrl: typeof hit.lastUrl === 'string' ? hit.lastUrl : undefined,
-          });
-        }
-      }
+      addStoredRuleHits(state, raw.ruleHits);
       if (['none', 'fast3g', 'slow3g', 'offline'].includes(raw.throttlePreset)) {
         state.throttlePreset = raw.throttlePreset;
       }

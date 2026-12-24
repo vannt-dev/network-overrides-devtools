@@ -185,8 +185,8 @@
           <a href="#real-response">6.10</a>), và có điền placeholder <code>{{...}}</code> hay không.
         </li>
         <li>
-          <strong>Response ngẫu nhiên</strong>: thêm các response khác cho rule, mỗi cái có trọng
-          số, và seed để thứ tự lặp lại được (xem <a href="#random-responses">6.11</a>).
+          <strong>Nhiều response</strong>: thêm các response khác cho rule, trả ngẫu nhiên theo
+          trọng số hoặc theo thứ tự, từng lần gọi một (xem <a href="#random-responses">6.11</a>).
         </li>
         <li>
           <strong>Đổi request</strong>: thay request body gửi tới server, thêm hoặc thay request
@@ -587,30 +587,48 @@ return { status: 200, body: { ...data, items: data.items.slice(0, 3) } };</pre>
         </li>
       </ul>
 
-      <h3 id="random-responses">6.11. Response ngẫu nhiên theo trọng số</h3>
+      <h3 id="random-responses">6.11. Nhiều response: ngẫu nhiên hoặc theo thứ tự</h3>
       <p>
-        Rule Mock response (body Text hoặc Base64 thô) có thể trả về một trong nhiều response, để
-        xem trang xử lý thế nào khi API chập chờn. Viết body và status như thường: đây là response
-        thứ nhất. Rồi mở <strong>Nâng cao → Response ngẫu nhiên</strong>, bấm
-        <strong>+ Thêm response</strong> và điền trọng số, status (để trống thì dùng status của
-        rule), body và header (<code>Name: value</code>, thêm đè lên header của rule).
-        <strong>Trọng số của response ở trên</strong> là trọng số của response thứ nhất (để trống là
-        1).
+        Rule Mock response (body Text hoặc Base64 thô) có thể trả về một trong nhiều response: ngẫu
+        nhiên, để xem trang xử lý thế nào khi API chập chờn, hoặc theo thứ tự, để thử việc gọi lại
+        (retry) hay trang hỏi liên tục đến khi một việc chạy xong. Viết body và status như thường:
+        đây là response thứ nhất. Rồi mở <strong>Nâng cao → Nhiều response</strong>, chọn
+        <strong>Request nhận response nào</strong>, bấm <strong>+ Thêm response</strong> và điền
+        trọng số hoặc số lần gọi, status (để trống thì dùng status của rule), body và header (<code
+          >Name: value</code
+        >, thêm đè lên header của rule). Con số của response ở trên là của response thứ nhất (để
+        trống là 1).
       </p>
       <ul>
         <li>
-          Mỗi request nhận một response, chọn theo trọng số: trọng số <code>80</code> và
+          <strong>Ngẫu nhiên, theo trọng số</strong>: trọng số <code>80</code> và
           <code>20</code> cho response đầu khoảng 8 lần trên 10. Trọng số <code>0</code> không bao
-          giờ được chọn. Placeholder và biến dùng được trong mọi body.
+          giờ được chọn.
         </li>
         <li>
-          Response kèm header <code>x-network-overrides-response</code>: số thứ tự của response đã
-          trả (<code>1</code> là response của chính rule).
+          <strong>Theo thứ tự, từng lần gọi một</strong>: các lần gọi đầu nhận response của chính
+          rule, các lần sau nhận lần lượt các response bên dưới, từ trên xuống.
+          <strong>Số lần gọi</strong> là số lần gọi liên tiếp nhận một response (<code>0</code> thì
+          bỏ qua): status <code>500</code> cho 2 lần gọi, rồi một response có status
+          <code>200</code>, sẽ lỗi hai lần rồi chạy được. <strong>Sau response cuối</strong>, các
+          lần gọi tiếp theo nhận lại response cuối, bắt đầu lại từ response đầu, hoặc được cho đi
+          qua tới rule khớp tiếp theo hay tới server.
         </li>
         <li>
-          <strong>Seed (thứ tự lặp lại được)</strong>: để trống thì chọn ngẫu nhiên. Có một số thì
-          các lần chọn theo cùng một thứ tự mỗi lần, hợp cho test tự động. Thứ tự đi theo số lần
-          rule đã được áp dụng, nên vẫn tiếp tục khi worker khởi động lại;
+          Thứ tự đi theo số lần áp dụng của rule trong tab này: nó vẫn tiếp tục sau khi tải lại
+          trang và khi worker khởi động lại; <strong>Đặt lại số đếm</strong>, sửa rule hoặc tắt chặn
+          request sẽ bắt đầu lại từ đầu. Một lần gọi được tính khi nó được trả lời, và CORS
+          preflight không phải là một lần gọi.
+        </li>
+        <li>
+          Placeholder và biến dùng được trong mọi body. Response kèm header
+          <code>x-network-overrides-response</code>: số thứ tự của response đã trả (<code>1</code>
+          là response của chính rule).
+        </li>
+        <li>
+          <strong>Seed (thứ tự lặp lại được)</strong>, chỉ khi ngẫu nhiên: để trống thì chọn ngẫu
+          nhiên. Có một số thì các lần chọn theo cùng một thứ tự mỗi lần, hợp cho test tự động. Thứ
+          tự đi theo số lần rule đã được áp dụng, nên vẫn tiếp tục khi worker khởi động lại;
           <strong>Đặt lại số đếm</strong>, hoặc sửa rule, sẽ bắt đầu lại từ đầu.
         </li>
       </ul>
@@ -877,9 +895,10 @@ return { status: 200, body: { ...data, items: data.items.slice(0, 3) } };</pre>
           patch sai định dạng bị từ chối như mọi file không hợp lệ khác.
         </li>
         <li>
-          <code>removeResponseHeaders</code>, <code>"mode": "passthrough"</code> và response ngẫu
-          nhiên (<code>responses</code>, <code>weight</code>, <code>randomSeed</code>) cũng được
-          giữ. Biến không nằm trong file.
+          <code>removeResponseHeaders</code>, <code>"mode": "passthrough"</code> và các thiết lập
+          của nhiều response (<code>responses</code>, <code>weight</code>, <code>randomSeed</code>,
+          <code>responseOrder</code>, <code>afterLastResponse</code>) cũng được giữ. Biến không nằm
+          trong file.
         </li>
       </ul>
       <p>
@@ -930,7 +949,7 @@ return { status: 200, body: { ...data, items: data.items.slice(0, 3) } };</pre>
         <li><code>x-network-overrides: true</code></li>
         <li><code>x-network-overrides-pattern: &lt;pattern&gt;</code></li>
         <li>
-          <code>x-network-overrides-response: &lt;n&gt;</code>, chỉ với rule có response ngẫu nhiên:
+          <code>x-network-overrides-response: &lt;n&gt;</code>, chỉ với rule có nhiều response:
           response nào đã được trả
         </li>
       </ul>
@@ -1048,8 +1067,8 @@ return { status: 200, body: { ...data, items: data.items.slice(0, 3) } };</pre>
       <ul>
         <li>
           Viết <code>{{name}}</code> trong URL pattern, URL chuyển hướng, giá trị header của
-          response hoặc request, response body (chế độ Text và response ngẫu nhiên) hoặc request
-          body gửi lên server. Rule script đọc chúng qua <code>request.vars.name</code>.
+          response hoặc request, response body (chế độ Text và nhiều response) hoặc request body gửi
+          lên server. Rule script đọc chúng qua <code>request.vars.name</code>.
         </li>
         <li>
           Tên bắt đầu bằng chữ cái hoặc <code>_</code>, sau đó là chữ, số, <code>_</code>,

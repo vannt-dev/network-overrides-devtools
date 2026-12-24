@@ -862,17 +862,45 @@
             </details>
             <details id="modal-group-responses" class="modal-group">
               <summary>
-                <span class="modal-group-title" data-i18n="group_responses">Random responses</span>
+                <span class="modal-group-title" data-i18n="group_responses">Several responses</span>
                 <span class="modal-group-count" hidden></span>
               </summary>
               <div id="modal-responses-fields">
-                <p class="modal-field-help" data-i18n="responses_help">
+                <div class="modal-field">
+                  <label for="modal-response-order"
+                    ><span data-i18n="field_response_order"
+                      >Which response a request gets</span
+                    ></label
+                  >
+                  <select id="modal-response-order">
+                    <option value="random" data-i18n="response_order_random">
+                      One at random, by weight
+                    </option>
+                    <option value="sequence" data-i18n="response_order_sequence">
+                      In order, one call after the other
+                    </option>
+                  </select>
+                </div>
+                <p class="modal-field-help" data-order="random" data-i18n="responses_help">
                   Each request gets one of the responses, picked by weight: weights 80 and 20 give
                   the first one 8 times in 10.
                 </p>
+                <p
+                  class="modal-field-help"
+                  data-order="sequence"
+                  data-i18n="responses_order_help"
+                  style="display: none"
+                >
+                  The first calls get the response above, the next ones the responses below from top
+                  to bottom: 500, 500, then 200 tests a retry.
+                </p>
                 <div class="modal-field">
                   <label for="modal-weight"
-                    ><span data-i18n="field_weight">Weight of the response above</span></label
+                    ><span data-order="random" data-i18n="field_weight"
+                      >Weight of the response above</span
+                    ><span data-order="sequence" data-i18n="field_calls" style="display: none"
+                      >Calls the response above answers</span
+                    ></label
                   >
                   <input
                     id="modal-weight"
@@ -882,8 +910,12 @@
                     placeholder="1"
                     aria-describedby="modal-weight-hint"
                   />
-                  <p id="modal-weight-hint" class="modal-field-hint" data-i18n="field_weight_hint">
-                    Blank is 1. A weight of 0 is never picked.
+                  <p id="modal-weight-hint" class="modal-field-hint">
+                    <span data-order="random" data-i18n="field_weight_hint"
+                      >Blank is 1. A weight of 0 is never picked.</span
+                    ><span data-order="sequence" data-i18n="field_calls_hint" style="display: none"
+                      >Blank is 1. 0 skips it.</span
+                    >
                   </p>
                 </div>
                 <div id="modal-variants" class="modal-variants"></div>
@@ -895,7 +927,31 @@
                 >
                   + Add a response
                 </button>
-                <div class="modal-field">
+                <div class="modal-field" data-order="sequence" style="display: none">
+                  <label for="modal-after-last"
+                    ><span data-i18n="field_after_last">After the last response</span></label
+                  >
+                  <select id="modal-after-last" aria-describedby="modal-after-last-hint">
+                    <option value="repeat" data-i18n="after_last_repeat">
+                      Repeat the last response
+                    </option>
+                    <option value="restart" data-i18n="after_last_restart">
+                      Start over from the first
+                    </option>
+                    <option value="passthrough" data-i18n="after_last_passthrough">
+                      Let requests through, as if the rule were off
+                    </option>
+                  </select>
+                  <p
+                    id="modal-after-last-hint"
+                    class="modal-field-hint"
+                    data-i18n="field_after_last_hint"
+                  >
+                    Reset counts in the Rules tab, or an edit of the rule, starts the order over.
+                    Reloading the page does not.
+                  </p>
+                </div>
+                <div class="modal-field" data-order="random">
                   <label for="modal-random-seed"
                     ><span data-i18n="field_random_seed">Seed (repeatable order)</span></label
                   >

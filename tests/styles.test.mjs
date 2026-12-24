@@ -25,3 +25,13 @@ test('elements the UI hides with the hidden attribute stay hidden despite their 
     );
   }
 });
+
+test('a hint with a wording for each response order looks like a hint, not like a label', () => {
+  const rule = cssBlocks().find(block =>
+    block.selectors.includes('.modal-field-hint span[data-order]')
+  )?.body;
+  assert.ok(rule, 'its spans do not take the label style of .modal-field span');
+  assert.match(rule, /margin:\s*0/);
+  assert.match(rule, /font:\s*inherit/);
+  assert.match(rule, /color:\s*inherit/);
+});

@@ -115,7 +115,7 @@ jobs:
         run: echo "path=$(ls release/*.zip)" >> "$GITHUB_OUTPUT"
 
       - name: Check the Store ZIP for remotely hosted code
-        uses: vannt-dev/mv3-remote-code-check@93fb59efd3660705e463a6790f0bf0051e68b3dc # v0.11.0
+        uses: vannt-dev/mv3-remote-code-check@650e3f414ffb5f2949d2603f85c466b811a16945 # v0.12.0
         with:
           path: ${{ steps.zip.outputs.path }}
 
